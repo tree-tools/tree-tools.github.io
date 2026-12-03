@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>
+    GASで経費の確認画面を作ってみた（3/6）ーダイアログに画像と情報を並べるー | GASで作業をもっとラクに
+  </title>
+  <meta name="description" content="レシート画像と申請内容を並べるGASのダイアログを紹介します。HTML・CSSの役割と、画像や入力欄を配置する短いコード例をまとめました。">
+  <meta property="og:title" content="GASで経費の確認画面を作ってみた（3/6）ーダイアログに画像と情報を並べるー">
+  <meta property="og:description" content="レシート画像と申請内容を並べるGASのダイアログを紹介します。HTML・CSSの役割と、画像や入力欄を配置する短いコード例をまとめました。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://tree-tools-gas-guide.pages.dev/articles/blog/expense-review-3/">
+  <meta property="og:image" content="https://tree-tools-gas-guide.pages.dev/assets/images/tree-toos-icon.png">
+  <link rel="canonical" href="https://tree-tools-gas-guide.pages.dev/articles/blog/expense-review-3/">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="/assets/js/includes.js">
+  </script>
+  <script src="/assets/js/common.js">
+  </script>
+  <script src="/assets/js/copy-code.js">
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism-tomorrow.css">
+  <script src="https://cdn.jsdelivr.net/npm/prismjs/prism.js">
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-javascript.min.js">
+  </script>
+  <link rel="icon" href="/assets/images/tree-toos-icon.png" type="image/png">
+</head>
+
+<body>
+  <div data-include="/includes/header.html">
+  </div>
+  <main>
+    <nav class="breadcrumb" aria-label="パンくずリスト">
+      <ol>
+        <li>
+          <a href="/">
+            トップ
+          </a>
+        </li>
+        <li>
+          <a href="/articles/blog/">
+            記事一覧
+          </a>
+        </li>
+        <li>
+          記事
+        </li>
+      </ol>
+    </nav>
+    <article class="article-content">
+      <h1 class="page-title">
+        GASで経費の確認画面を作ってみた（3/6）ーダイアログに画像と情報を並べるー
+      </h1>
+      <div class="article-meta">
+        <span class="date">
+          投稿日：2026-12-03
+        </span>
+        |
+        <span class="category">
+          カテゴリ：技術
+        </span>
+        |
+        <span class="tags">
+          <span>
+            GAS
+          </span>
+          <span>
+            スプレッドシート
+          </span>
+          <span>
+            ダイアログ
+          </span>
+        </span>
+      </div>
+      <div class="ad-top">
+        <script src="https://adm.shinobi.jp/o/c076ac9032ddef7041a7cdb278971965">
+        </script>
+      </div>
+      <section class="section summary">
+        <p>
+          レシート画像と申請内容を、スプレッドシートの上に開いた画面で見比べられるようにしました。今回は、GASのダイアログに画像や入力欄を配置する使い方を紹介します。
+        </p>
+        <p>
+          このブログは、Google Apps
+          Script（GAS）を使った自作ツールの記録や、開発の過程での気づきをまとめたものです。丁寧な解説というより、「こんなこともGASでできるんだ」というアイディアのきっかけになれば幸いです。
+        </p>
+        <p>全6回の第3回です。前回のメニューに続き、今回はダイアログにレシート画像と申請内容を並べる方法を紹介します。</p>
+      </section>
+      <nav class="section toc">
+        <h2>
+          目次
+        </h2>
+        <ul>
+          <li>
+            <a href="#purpose">
+              やりたかったこと
+            </a>
+          </li>
+          <li>
+            <a href="#logic">
+              使ったロジック・ポイント
+            </a>
+          </li>
+          <li>
+            <a href="#code">
+              コード例
+            </a>
+          </li>
+          <li>
+            <a href="#memo">
+              メモ・ほかにも使えそうなこと
+            </a>
+          </li>
+          <li>
+            <a href="#related-articles">
+              関連記事
+            </a>
+          </li>
+          <li><a href="#consultation">自分の業務に自動化機能を追加したい方へ</a></li>
+        </ul>
+      </nav>
+      <div class="ad-content">
+        <script src="https://adm.shinobi.jp/o/98662ea3644e9850702d9a74c27b535b">
+        </script>
+      </div>
+      <section class="section" id="purpose">
+        <h2>
+          やりたかったこと
+        </h2>
+        <p>
+          経費を確認するときは、申請リストにあるリンクからレシートを開き、金額や購入内容を見比べていました。
+        </p>
+        <p>
+          画像を見てからシートへ戻り、また画像を開く。この行き来を減らすため、レシートと申請内容を近くに並べたいと考えました。
+        </p>
+        <p>
+          元のリストは管理用の一覧として残し、確認するときだけ使う画面を、ダイアログで用意しました。
+        </p>
+      </section>
+      <section class="section" id="logic">
+        <h2>
+          使ったロジック・ポイント
+        </h2>
+        <h3>
+          ① ダイアログに、HTMLで作った画面を表示する
+        </h3>
+        <p>
+          スプレッドシートの上に重ねて表示する画面を、ダイアログと呼びます。GASでは、HTMLで作った内容をダイアログに表示できます。
+        </p>
+        <p>
+          以前の記事では、GASの処理を実行するときに、確認用のメッセージを表示する使い方を紹介しました。今回はその発展版として、画像や入力欄も配置した確認画面を作っています。
+        </p>
+        <div class="page-links">
+          <a href="/articles/blog/browser-msgbox/">
+            <p>
+              処理を実行する前に、確認メッセージを表示する使い方はこちら
+            </p>
+            <p class="p-link">
+              ▶ Browser.msgBoxって何？処理前に“確認”したい時のGAS小技
+            </p>
+          </a>
+        </div>
+        <p>
+          説明文だけでなく、画像、入力欄、ボタンなどを配置できるので、作業に合わせた画面を用意できます。
+        </p>
+        <p>
+          今回も、申請内容を表示する欄と修正するための入力欄を設け、確認作業を進められるようにしました。
+        </p>
+        <h3>
+          ② GASは画面を開き、HTMLとCSSは見せ方を整える
+        </h3>
+        <p>
+          画面を表示する入口には、
+          <code>
+              HtmlService
+            </code>
+          と
+          <code>
+              showModalDialog()
+            </code>
+          を使います。
+        </p>
+        <p>
+          <code>
+              HtmlService.createHtmlOutputFromFile()
+            </code>
+          は、GASプロジェクト内のHTMLファイルを読み込むためのメソッドです。読み込んだ内容を
+          <code>
+              showModalDialog()
+            </code>
+          へ渡すと、シート上にダイアログを開けます。
+        </p>
+        <p>
+          HTMLとCSSはWebサイトで広く使われる一般的な言語で、HTMLで画面の内容や構造を作り、CSSで配置や色、余白などの見た目を整えます。
+        </p>
+        <p>
+          なお、画面を開くだけでシートの内容が自動表示されるわけではありません。実際の確認画面では、GASで取得した申請内容を画面へ渡して表示しています。
+        </p>
+        <h3>
+          ③ 見比べる情報を、近くに配置する
+        </h3>
+        <p>
+          今回は、上部に申請者の名前を置き、左側にレシート画像、右側に購入日・商品名・使用目的・金額などを並べました。
+        </p>
+        <p>
+          最初に誰の申請かを確認し、そのまま画像と入力内容を見比べられる配置にしています。横に長いリストと同じ並びを、そのまま画面に移したわけではありません。
+        </p>
+        <p>
+          リストの列順を変えずに、確認画面の配置だけを作業に合わせられるのも、この方法の使いやすいところです。
+        </p>
+        <figure>
+          <img class="article-thumb" src="/assets/images/expense-review-1-01.png"
+            alt="スプレッドシート上のダイアログで、申請者名の下にレシート画像と申請内容を並べた画面例" loading="lazy">
+          <figcaption>
+            ※画面はイメージです。架空のデータを使用し、説明用に列構成を簡略化しています。下のコード例は配置を試すためのもので、この画面全体を再現するものではありません。
+          </figcaption>
+        </figure>
+        <h3>
+          ④ 画像が表示できない場合の確認方法も残す
+        </h3>
+        <p>
+          レシート欄には、画像そのものではなく、別のページへのリンクが貼られていることもあります。また、画像の形式や閲覧権限などによっては、ダイアログ内に表示できない場合もあります。
+        </p>
+        <p>
+          そのため、レシートのリンクから確認する方法も残しました。画像エリアにはURLの入力欄を表示できるようにし、リンクの修正が必要な場合にも対応しています。
+        </p>
+        <p>
+          画像があるときの見せ方に加え、表示できないときにどう確認するかも用意しています。
+        </p>
+      </section>
+      <div class="ad-content">
+        <script src="https://adm.shinobi.jp/o/98662ea3644e9850702d9a74c27b535b">
+        </script>
+      </div>
+      <section class="section" id="code">
+        <h2>
+          コード例
+        </h2>
+        <p>GASでコード例を試す際の基本操作や認証は、次のガイドで確認できます。この記事のファイル名・設定などは、各コード例の説明に従ってください。</p>
+        <div class="page-links">
+          <a href="/beginner/try-first-gas.html">
+            <p>GASを開いてコードを保存・実行する基本操作を確認する</p>
+            <p class="p-link">▶ GASを使い始めるための操作ガイド</p>
+          </a>
+        </div>
+        <div class="page-links">
+          <a href="/beginner/auth-guide.html">
+            <p>初回実行やサービスの利用で認証が必要になったときに確認する</p>
+            <p class="p-link">▶ GASの認証ガイド</p>
+          </a>
+        </div>
+
+        <p>
+          以下は、画像と入力欄を並べたダイアログを開くための、表示用の短い例です。申請内容は架空の固定値で、シートからの読込みや修正内容の保存は含めていません。
+        </p>
+        <h3>
+          ダイアログを開くGAS（DialogExample.gs）
+        </h3>
+        <div class="code-container">
+          <button class="copy-btn" type="button">
+            Copy
+          </button>
+          <pre><code class="language-javascript">function showReviewDialogExample() {
+  const html = HtmlService.createHtmlOutputFromFile('ReviewDialogExample')
+    .setWidth(900)
+    .setHeight(600);
+
+  SpreadsheetApp.getUi().showModalDialog(html, '経費の確認（表示例）');
+}</code></pre>
+        </div>
+        <h3>
+          画像と入力欄を並べるHTML（ReviewDialogExample.html）
+        </h3>
+        <div class="code-container">
+          <button class="copy-btn" type="button">
+            Copy
+          </button>
+          <pre><code class="language-markup">&lt;!DOCTYPE html&gt;
+&lt;html lang="ja"&gt;
+  &lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;base target="_blank"&gt;
+    &lt;style&gt;
+      body {
+        margin: 20px;
+        font-family: sans-serif;
+      }
+      .review {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+      img {
+        max-width: 100%;
+        max-height: 400px;
+      }
+      label {
+        display: block;
+        margin-bottom: 16px;
+      }
+      input {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 8px;
+      }
+    &lt;/style&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;h2&gt;申請者：山田 太郎（架空のデータ）&lt;/h2&gt;
+    &lt;div class="review"&gt;
+      &lt;div&gt;
+        &lt;!-- 画像のURLとリンク先を、自分で確認できるHTTPSのURLに置き換えます。 --&gt;
+        &lt;img src="https://example.com/receipt.jpg" alt="レシート画像"&gt;
+        &lt;p&gt;
+          &lt;a href="https://example.com/receipt.jpg" rel="noopener noreferrer"&gt;
+            レシートのリンクを開く
+          &lt;/a&gt;
+        &lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div&gt;
+        &lt;label&gt;
+          購入日
+          &lt;input type="date" value="2026-10-01"&gt;
+        &lt;/label&gt;
+        &lt;label&gt;
+          商品名
+          &lt;input type="text" value="ノート"&gt;
+        &lt;/label&gt;
+        &lt;label&gt;
+          金額（税込み）
+          &lt;input type="number" value="550"&gt;
+        &lt;/label&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p&gt;表示と配置を試す例です。入力を変更してもシートには保存されません。&lt;/p&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+        </div>
+        <p>
+          対象のスプレッドシートから「拡張機能 → Apps
+          Script」を開き、同じプロジェクトに上記のスクリプトファイルとHTMLファイルを作成します。HTMLファイルの名前は「ReviewDialogExample」にします。
+        </p>
+        <p>
+          コード内の画像URLとリンク先URLは説明用です。試すときは、それぞれ自分で確認できるHTTPSのURLに置き換えてください。画像の表示を試す場合は、画像そのものを表示できるURLが必要です。Driveの共有リンクなどは、そのままでは画像として表示できない場合があります。
+        </p>
+        <p>
+          スプレッドシートを開いた状態で、Apps
+          Scriptから「showReviewDialogExample」を実行すると、ダイアログが開きます。前回のメニュー例につなげる場合は、メニュー項目に指定する関数名をこの関数名に置き換えます。既存のonOpen()を増やす必要はありません。
+        </p>
+        <p>
+          GASの「ReviewDialogExample」という指定が、読み込むHTMLファイル名に対応します。HTML側では、CSSの「display: grid」で画像と入力欄を左右に並べています。
+        </p>
+        <p>
+          この例では、入力欄を書き換えてもスプレッドシートへ保存されません。ダイアログでの修正をシートへ反映する流れは、次回の記事で紹介します。
+        </p>
+      </section>
+      <section class="section" id="memo">
+        <h2>
+          メモ・ほかにも使えそうなこと
+        </h2>
+        <p>
+          今回の画面では、管理用の一覧と、照合・修正用の画面を使い分けています。同じデータでも、作業によって見やすい配置は変わります。
+        </p>
+        <p>
+          商品の写真と商品情報、備品の写真と管理台帳など、画像と文字を照合する作業にも同じ考え方を使えそうです。
+        </p>
+        <p>
+          次回は、ダイアログの入力欄で修正した内容を、元のスプレッドシートへ反映する流れを紹介します。
+        </p>
+      </section>
+      <section class="section" id="related-articles">
+        <h2>関連記事</h2>
+        <!-- リンク切替対象: expense-review-1 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <!--
+<div class="muted-box"><p>GASで経費の確認画面を作ってみた（1/6）ー画像と申請内容をまとめて確認ー</p><p>準備中</p></div>
+-->
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <div class="page-links"><a href="/articles/blog/expense-review-1/">
+            <p>GASで経費の確認画面を作ってみた（1/6）ー画像と申請内容をまとめて確認ー</p>
+            <p class="p-link">▶ この記事を読む</p>
+          </a></div>
+        <!-- リンク切替ここまで: expense-review-1 -->
+
+        <!-- リンク切替対象: expense-review-2 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <!--
+<div class="muted-box"><p>GASで経費の確認画面を作ってみた（2/6）ーメニューから処理を呼び出すー</p><p>準備中</p></div>
+-->
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <div class="page-links"><a href="/articles/blog/expense-review-2/">
+            <p>GASで経費の確認画面を作ってみた（2/6）ーメニューから処理を呼び出すー</p>
+            <p class="p-link">▶ この記事を読む</p>
+          </a></div>
+        <!-- リンク切替ここまで: expense-review-2 -->
+
+        <div class="muted-box">
+          <p>GASで経費の確認画面を作ってみた（3/6）ーダイアログに画像と情報を並べるー</p>
+          <p>この記事</p>
+        </div>
+
+        <!-- リンク切替対象: expense-review-4 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <div class="muted-box">
+          <p>GASで経費の確認画面を作ってみた（4/6）ーダイアログでの修正をシートに反映するー</p>
+          <p>準備中</p>
+        </div>
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <!--
+<div class="page-links"><a href="/articles/blog/expense-review-4/"><p>GASで経費の確認画面を作ってみた（4/6）ーダイアログでの修正をシートに反映するー</p><p class="p-link">▶ この記事を読む</p></a></div>
+-->
+        <!-- リンク切替ここまで: expense-review-4 -->
+
+        <!-- リンク切替対象: expense-review-5 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <div class="muted-box">
+          <p>GASで経費の確認画面を作ってみた（5/6）ー色で数字の確認を手助けするー</p>
+          <p>準備中</p>
+        </div>
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <!--
+<div class="page-links"><a href="/articles/blog/expense-review-5/"><p>GASで経費の確認画面を作ってみた（5/6）ー色で数字の確認を手助けするー</p><p class="p-link">▶ この記事を読む</p></a></div>
+-->
+        <!-- リンク切替ここまで: expense-review-5 -->
+
+        <!-- リンク切替対象: expense-review-6 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <div class="muted-box">
+          <p>GASで経費の確認画面を作ってみた（6/6）ーGAS内のファイルを分けて整理するー</p>
+          <p>準備中</p>
+        </div>
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <!--
+<div class="page-links"><a href="/articles/blog/expense-review-6/"><p>GASで経費の確認画面を作ってみた（6/6）ーGAS内のファイルを分けて整理するー</p><p class="p-link">▶ この記事を読む</p></a></div>
+-->
+        <!-- リンク切替ここまで: expense-review-6 -->
+      </section>
+      <section class="section" id="consultation">
+        <h2>自分の業務に自動化機能を追加したい方へ</h2>
+        <p>申請内容の確認やシートへの保存など、今の業務に合わせた確認画面・自動化機能の追加をご相談いただけます。現在の作業と希望する変更を伺い、対応できる範囲をご案内します。</p>
+        <div class="page-links">
+          <a href="/contact/#consultation">
+            <p>対応例・相談内容の書き方・相談から納品まで</p>
+            <p class="p-link">▶ 制作・カスタマイズ相談の案内を見る</p>
+          </a>
+        </div>
+      </section>
+      <p class="back-link">
+        <a href="/articles/blog/">
+          ← 記事一覧に戻る
+        </a>
+      </p>
+      <section class="section">
+        <p>
+          <a href="/">
+            トップページへ戻る
+          </a>
+        </p>
+      </section>
+      <div class="ad-bottom">
+        <script src="https://adm.shinobi.jp/o/c076ac9032ddef7041a7cdb278971965">
+        </script>
+      </div>
+    </article>
+  </main>
+  <div data-include="/includes/footer.html">
+  </div>
+</body>
+
+</html>

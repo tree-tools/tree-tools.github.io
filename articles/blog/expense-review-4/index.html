@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>
+    GASで経費の確認画面を作ってみた（4/6）ーダイアログでの修正をシートに反映するー | GASで作業をもっとラクに
+  </title>
+  <meta name="description" content="GASのダイアログから修正内容をスプレッドシートへ反映する仕組みを紹介します。商品名を保存し、変更セルを黄色にするコード例を掲載。">
+  <meta property="og:title" content="GASで経費の確認画面を作ってみた（4/6）ーダイアログでの修正をシートに反映するー">
+  <meta property="og:description" content="GASのダイアログから修正内容をスプレッドシートへ反映する仕組みを紹介します。商品名を保存し、変更セルを黄色にするコード例を掲載。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://tree-tools-gas-guide.pages.dev/articles/blog/expense-review-4/">
+  <meta property="og:image" content="https://tree-tools-gas-guide.pages.dev/assets/images/tree-toos-icon.png">
+  <link rel="canonical" href="https://tree-tools-gas-guide.pages.dev/articles/blog/expense-review-4/">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="/assets/js/includes.js">
+  </script>
+  <script src="/assets/js/common.js">
+  </script>
+  <script src="/assets/js/copy-code.js">
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism-tomorrow.css">
+  <script src="https://cdn.jsdelivr.net/npm/prismjs/prism.js">
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-javascript.min.js">
+  </script>
+  <link rel="icon" href="/assets/images/tree-toos-icon.png" type="image/png">
+</head>
+
+<body>
+  <div data-include="/includes/header.html">
+  </div>
+  <main>
+    <nav class="breadcrumb" aria-label="パンくずリスト">
+      <ol>
+        <li>
+          <a href="/">
+            トップ
+          </a>
+        </li>
+        <li>
+          <a href="/articles/blog/">
+            記事一覧
+          </a>
+        </li>
+        <li>
+          記事
+        </li>
+      </ol>
+    </nav>
+    <article class="article-content">
+      <h1 class="page-title">
+        GASで経費の確認画面を作ってみた（4/6）ーダイアログでの修正をシートに反映するー
+      </h1>
+      <div class="article-meta">
+        <span class="date">
+          投稿日：2026-12-05
+        </span>
+        |
+        <span class="category">
+          カテゴリ：技術
+        </span>
+        |
+        <span class="tags">
+          <span>
+            GAS
+          </span>
+          <span>
+            スプレッドシート
+          </span>
+          <span>
+            ダイアログ
+          </span>
+        </span>
+      </div>
+      <div class="ad-top">
+        <script src="https://adm.shinobi.jp/o/c076ac9032ddef7041a7cdb278971965">
+        </script>
+      </div>
+      <section class="section summary">
+        <p>
+          レシートと申請内容を見比べて、修正が必要な箇所をダイアログの入力欄で書き換えられるようにしました。今回は、その内容を元のスプレッドシートへ反映する仕組みを紹介します。
+        </p>
+        <p>
+          このブログは、Google Apps
+          Script（GAS）を使った自作ツールの記録や、開発の過程での気づきをまとめたものです。丁寧な解説というより、「こんなこともGASでできるんだ」というアイディアのきっかけになれば幸いです。
+        </p>
+        <p>全6回の第4回です。今回は、ダイアログで修正した内容を、元のスプレッドシートへ保存する方法を紹介します。</p>
+      </section>
+      <nav class="section toc">
+        <h2>
+          目次
+        </h2>
+        <ul>
+          <li>
+            <a href="#purpose">
+              やりたかったこと
+            </a>
+          </li>
+          <li>
+            <a href="#logic">
+              使ったロジック・ポイント
+            </a>
+          </li>
+          <li>
+            <a href="#code">
+              コード例
+            </a>
+          </li>
+          <li>
+            <a href="#memo">
+              メモ・ほかにも使えそうなこと
+            </a>
+          </li>
+          <li>
+            <a href="#related-articles">
+              関連記事
+            </a>
+          </li>
+          <li><a href="#consultation">自分の業務に自動化機能を追加したい方へ</a></li>
+        </ul>
+      </nav>
+      <div class="ad-content">
+        <script src="https://adm.shinobi.jp/o/98662ea3644e9850702d9a74c27b535b">
+        </script>
+      </div>
+      <section class="section" id="purpose">
+        <h2>
+          やりたかったこと
+        </h2>
+        <p>
+          前回は、ダイアログにレシート画像と申請内容を並べる使い方を紹介しました。
+        </p>
+        <p>
+          確認中に修正が必要な内容を見つけたら、その入力欄で書き換え、元のリストにも反映できるようにしたいと考えました。シートへ戻って該当する行や列を探す手間を減らすためです。
+        </p>
+        <p>
+          さらに、保存したあとで修正箇所が分かることと、確認が終わった申請を区別できることも必要でした。そこで、値の保存に加えて、セルの色とチェックボックスにも確認結果を残す形にしています。
+        </p>
+        <figure>
+          <img class="article-thumb" src="/assets/images/expense-review-1-01.png"
+            alt="スプレッドシート上でレシート画像と申請内容を見比べ、入力欄を修正するダイアログの画面例" loading="lazy">
+          <figcaption>
+            ※画面はイメージです。架空のデータを使用し、説明用に列構成を簡略化しています。下のコード例は商品名1セルの修正・保存を試すためのもので、この画面全体を再現するものではありません。
+          </figcaption>
+        </figure>
+      </section>
+      <section class="section" id="logic">
+        <h2>
+          使ったロジック・ポイント
+        </h2>
+        <h3>
+          ① 入力欄の変更を、GASへ渡す
+        </h3>
+        <p>
+          ダイアログの入力欄を書き換えるだけでは、スプレッドシートの値は変わりません。入力内容をGASへ渡し、GAS側で対象のセルに書き込む処理が必要です。
+        </p>
+        <p>
+          この橋渡しに使うのが、
+          <code>
+              google.script.run
+            </code>
+          です。GASで表示したHTMLの中から、GAS側の関数を呼び出せます。
+        </p>
+        <p>
+          今回の画面では、利用者が修正内容を保存する操作をしたときに、入力欄の変更内容をGASへ渡しています。ダイアログは入力と表示を担当し、GASはシートへの反映を担当する、という役割分担です。
+        </p>
+        <h3>
+          ② どのシートの、どの申請を直すかも渡す
+        </h3>
+        <p>
+          金額や商品名だけを渡しても、書き込む場所は決まりません。対象のシートと行を特定する情報も必要になります。
+        </p>
+        <p>
+          今回の確認画面では、開いた時点のスプレッドシートと月別シートを対象として保持し、表示中の申請がどの行かを合わせて管理しています。
+        </p>
+        <p>
+          保存するときもその情報を使うので、修正内容を表示中の申請へ反映できます。元のリストの列順を変えずに、ダイアログ側だけを確認しやすい配置にしているのも、この対応関係があるためです。
+        </p>
+        <h3>
+          ③ 保存結果を受け取ってから、画面を更新する
+        </h3>
+        <p>
+          <code>
+              google.script.run
+            </code>
+          による呼出しは、GAS側の処理が終わるまで画面の処理をすべて止めて待つ仕組みではありません。このような処理を「非同期処理」と呼びます。
+        </p>
+        <p>
+          そのため、保存を依頼した直後に「保存しました」と表示すると、実際にはまだ書込みが終わっていない可能性があります。
+        </p>
+        <p>
+          処理が正常に終了したあとの動作は
+          <code>
+              withSuccessHandler()
+            </code>
+          、エラーが起きたときの動作は
+          <code>
+              withFailureHandler()
+            </code>
+          で指定できます。GASからの結果を受け取って、その後の表示を切り替えるためのメソッドです。
+        </p>
+        <p>
+          今回も、保存中はその状態が分かるようにし、保存結果を受け取ってから画面を更新しています。エラーが起きた場合はメッセージを表示し、入力内容を画面に残して確認できるようにしました。
+        </p>
+        <h3>
+          ④ 修正した記録と、確認が終わった記録を残す
+        </h3>
+        <p>
+          修正内容を保存したら、変更したセルを黄色にし、「修正あり」のチェックボックスをオンにしています。あとから一覧を見たときにも、どこを修正したか分かるようにするためです。
+        </p>
+        <p>
+          一方、内容の確認が終わったかどうかは「確認完了」のチェックボックスで管理しています。修正せずに確認が終わる申請もあるので、この2つは別の記録として扱っています。
+        </p>
+        <p>
+          セルの色やチェックボックスも、GASから更新できます。値を書き込む処理に確認結果の記録を組み合わせることで、ダイアログで進めた作業を、普段使っているリストにも残せました。
+        </p>
+      </section>
+      <div class="ad-content">
+        <script src="https://adm.shinobi.jp/o/98662ea3644e9850702d9a74c27b535b">
+        </script>
+      </div>
+      <section class="section" id="code">
+        <h2>
+          コード例
+        </h2>
+        <p>GASでコード例を試す際の基本操作や認証は、次のガイドで確認できます。この記事のファイル名・設定などは、各コード例の説明に従ってください。</p>
+        <div class="page-links">
+          <a href="/beginner/try-first-gas.html">
+            <p>GASを開いてコードを保存・実行する基本操作を確認する</p>
+            <p class="p-link">▶ GASを使い始めるための操作ガイド</p>
+          </a>
+        </div>
+        <div class="page-links">
+          <a href="/beginner/auth-guide.html">
+            <p>初回実行やサービスの利用で認証が必要になったときに確認する</p>
+            <p class="p-link">▶ GASの認証ガイド</p>
+          </a>
+        </div>
+
+        <p>今回は、商品名を入力した1セルを選び、ダイアログから書き換えて保存する例です。値が変わった場合だけ、そのセルを黄色にします。</p>
+        <p>前回の画像付き画面への追加ではなく、今回は値の保存と色の変更に絞った別のサンプルです。「修正あり」「確認完了」のチェック更新は含めていません。</p>
+        <h3>
+          ① 商品名を修正して保存する
+        </h3>
+        <p>
+          GASはダイアログを開く処理と、受け取った商品名をセルへ保存する処理を担当します。HTMLは入力欄と保存ボタンを用意し、成功・エラーの結果を表示します。
+        </p>
+        <p>
+          <strong>
+            SaveExample.gs
+          </strong>
+        </p>
+        <div class="code-container">
+          <button class="copy-btn" type="button">
+            Copy
+          </button>
+          <pre><code class="language-javascript">function showProductEditorExample() {
+  const cell = SpreadsheetApp.getActiveRange();
+  if (!cell || cell.getNumRows() !== 1 || cell.getNumColumns() !== 1) {
+    throw new Error('商品名のセルを1つ選択してください。');
+  }
+  if (cell.getFormula() || typeof cell.getValue() !== 'string') {
+    throw new Error('文字が入力された、数式ではないセルを選択してください。');
+  }
+
+  const page = HtmlService.createTemplateFromFile('ProductEditorExample');
+  page.model = {
+    spreadsheetId: cell.getSheet().getParent().getId(),
+    sheetId: cell.getSheet().getSheetId(),
+    cell: cell.getA1Notation(),
+    value: cell.getValue()
+  };
+  SpreadsheetApp.getUi().showModalDialog(
+    page.evaluate().setWidth(420).setHeight(280), '商品名の修正（例）'
+  );
+}
+
+function saveProductExample(target, value) {
+  if (typeof value !== 'string' || !value.trim() || value.startsWith('=')) {
+    throw new Error('商品名を入力してください。「=」で始まる値は使えません。');
+  }
+  const sheet = SpreadsheetApp.openById(target.spreadsheetId)
+    .getSheetById(Number(target.sheetId));
+  if (!sheet) throw new Error('対象のシートが見つかりません。');
+  const cell = sheet.getRange(target.cell);
+  if (cell.getNumRows() !== 1 || cell.getNumColumns() !== 1) {
+    throw new Error('保存先は1セルにしてください。');
+  }
+  if (cell.getFormula() || cell.getValue() !== target.original) {
+    throw new Error('元のセルが変更されています。開き直して確認してください。');
+  }
+
+  const changed = value !== target.original;
+  if (changed) {
+    cell.setValue(value);
+    cell.setBackground('#fff2cc');
+    SpreadsheetApp.flush();
+  }
+  return {
+    value,
+    message: changed ? '保存しました。変更したセルを黄色にしました。' : '変更はありません。'
+  };
+}</code></pre>
+        </div>
+        <p>
+          <strong>
+            ProductEditorExample.html
+          </strong>
+        </p>
+        <div class="code-container">
+          <button class="copy-btn" type="button">
+            Copy
+          </button>
+          <pre><code class="language-markup">&lt;!DOCTYPE html&gt;
+&lt;html lang="ja"&gt;
+  &lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;style&gt;
+      body {
+        font-family: sans-serif;
+        margin: 20px;
+      }
+      input {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 8px;
+      }
+      button {
+        margin-top: 16px;
+        padding: 8px 20px;
+      }
+    &lt;/style&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;main id="editor"
+      data-spreadsheet-id="&lt;?= model.spreadsheetId ?&gt;"
+      data-sheet-id="&lt;?= model.sheetId ?&gt;"
+      data-cell="&lt;?= model.cell ?&gt;"
+      data-original="&lt;?= model.value ?&gt;"&gt;
+      &lt;label for="product"&gt;商品名&lt;/label&gt;
+      &lt;input id="product" type="text" value="&lt;?= model.value ?&gt;"&gt;
+      &lt;button id="save" type="button"&gt;保存&lt;/button&gt;
+      &lt;p id="message" role="status"&gt;&lt;/p&gt;
+    &lt;/main&gt;
+    &lt;script&gt;
+      const editor = document.getElementById('editor');
+      const input = document.getElementById('product');
+      const button = document.getElementById('save');
+      const message = document.getElementById('message');
+      const target = {
+        spreadsheetId: editor.dataset.spreadsheetId,
+        sheetId: Number(editor.dataset.sheetId),
+        cell: editor.dataset.cell,
+        original: editor.dataset.original
+      };
+
+      button.onclick = () =&gt; {
+        button.disabled = true;
+        input.disabled = true;
+        message.textContent = '保存中…';
+        google.script.run
+          .withSuccessHandler(result =&gt; {
+            target.original = result.value;
+            message.textContent = result.message;
+            button.disabled = false;
+            input.disabled = false;
+          })
+          .withFailureHandler(error =&gt; {
+            message.textContent = error.message + ' 入力は画面に残っています。';
+            button.disabled = false;
+            input.disabled = false;
+          })
+          .saveProductExample(target, input.value);
+      };
+    &lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+        </div>
+        <p>
+          試すときは、説明用のスプレッドシートのA1などに「ノート」と入力します。そのスプレッドシートから「拡張機能 → Apps
+          Script」を開き、上記の2ファイルを同じプロジェクトへ追加してください。HTMLファイル名は「ProductEditorExample」にします。
+        </p>
+        <p>
+          商品名のセルを1つ選び、Apps
+          Scriptから「showProductEditorExample」を実行すると、その値がダイアログに表示されます。「ボールペン」などへ書き換えて保存すると、元のセルへ反映されます。このサンプルは選択したセル自体を書き換えるので、試す対象にはダミーデータを使います。
+        </p>
+        <p>
+          開くときにシートとセルを保持しているので、保存時の選択位置で保存先を決め直しません。ただし、ダイアログを開いている間に行・列を挿入や削除するとセルの対応が変わるため、この例ではそのような操作をしない前提です。
+        </p>
+        <p>
+          画面からの呼出しをつなぐのが「google.script.run」、セルの値を書き込むのが「setValue()」です。保存に失敗した場合はエラーを表示し、入力欄の内容を残します。
+        </p>
+        <h3>
+          ② 値が変わったセルを黄色にする
+        </h3>
+        <p>
+          上のGASには、保存に加えて次の1行も入れています。
+        </p>
+        <div class="code-container">
+          <button class="copy-btn" type="button">
+            Copy
+          </button>
+          <pre><code class="language-javascript">cell.setBackground('#fff2cc');</code></pre>
+        </div>
+        <p>
+          「setBackground()」は、セルの背景色を指定するメソッドです。商品名が元の値と違う場合だけ、値の書込みと色の変更を実行しています。
+        </p>
+        <p>
+          入力を変えずに保存した場合は「変更はありません。」と表示し、新しく色を付けません。以前から付いている色を消す処理も入れていません。
+        </p>
+        <p>
+          このように、値を保存する処理に色の変更を組み合わせるだけでも、あとから修正箇所を見つけやすくできます。
+        </p>
+      </section>
+      <section class="section" id="memo">
+        <h2>
+          メモ・ほかにも使えそうなこと
+        </h2>
+        <p>
+          ダイアログとシートの間で値を受け渡しできると、一覧を保ちながら、入力や確認に使う画面を別に用意できます。
+        </p>
+        <p>
+          例えば、備品台帳の情報を専用の入力欄から更新する、一覧の1件分を見やすく表示して修正する、といった使い方にも応用できそうです。
+        </p>
+        <p>
+          画面を作るだけでなく、「どこへ保存するか」「保存できたことをどう伝えるか」「作業の記録をどう残すか」まで考えると、実際の作業に合わせた使い方が見えてきます。
+        </p>
+        <p>
+          次回は、金額や消費税の確認を手助けするために、入力欄の色を変える工夫を紹介します。
+        </p>
+      </section>
+      <section class="section" id="related-articles">
+        <h2>関連記事</h2>
+        <!-- リンク切替対象: expense-review-1 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <!--
+<div class="muted-box"><p>GASで経費の確認画面を作ってみた（1/6）ー画像と申請内容をまとめて確認ー</p><p>準備中</p></div>
+-->
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <div class="page-links"><a href="/articles/blog/expense-review-1/">
+            <p>GASで経費の確認画面を作ってみた（1/6）ー画像と申請内容をまとめて確認ー</p>
+            <p class="p-link">▶ この記事を読む</p>
+          </a></div>
+        <!-- リンク切替ここまで: expense-review-1 -->
+
+        <!-- リンク切替対象: expense-review-2 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <!--
+<div class="muted-box"><p>GASで経費の確認画面を作ってみた（2/6）ーメニューから処理を呼び出すー</p><p>準備中</p></div>
+-->
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <div class="page-links"><a href="/articles/blog/expense-review-2/">
+            <p>GASで経費の確認画面を作ってみた（2/6）ーメニューから処理を呼び出すー</p>
+            <p class="p-link">▶ この記事を読む</p>
+          </a></div>
+        <!-- リンク切替ここまで: expense-review-2 -->
+
+        <!-- リンク切替対象: expense-review-3 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <!--
+<div class="muted-box"><p>GASで経費の確認画面を作ってみた（3/6）ーダイアログに画像と情報を並べるー</p><p>準備中</p></div>
+-->
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <div class="page-links"><a href="/articles/blog/expense-review-3/">
+            <p>GASで経費の確認画面を作ってみた（3/6）ーダイアログに画像と情報を並べるー</p>
+            <p class="p-link">▶ この記事を読む</p>
+          </a></div>
+        <!-- リンク切替ここまで: expense-review-3 -->
+
+        <div class="muted-box">
+          <p>GASで経費の確認画面を作ってみた（4/6）ーダイアログでの修正をシートに反映するー</p>
+          <p>この記事</p>
+        </div>
+
+        <!-- リンク切替対象: expense-review-5 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <div class="muted-box">
+          <p>GASで経費の確認画面を作ってみた（5/6）ー色で数字の確認を手助けするー</p>
+          <p>準備中</p>
+        </div>
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <!--
+<div class="page-links"><a href="/articles/blog/expense-review-5/"><p>GASで経費の確認画面を作ってみた（5/6）ー色で数字の確認を手助けするー</p><p class="p-link">▶ この記事を読む</p></a></div>
+-->
+        <!-- リンク切替ここまで: expense-review-5 -->
+
+        <!-- リンク切替対象: expense-review-6 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <div class="muted-box">
+          <p>GASで経費の確認画面を作ってみた（6/6）ーGAS内のファイルを分けて整理するー</p>
+          <p>準備中</p>
+        </div>
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <!--
+<div class="page-links"><a href="/articles/blog/expense-review-6/"><p>GASで経費の確認画面を作ってみた（6/6）ーGAS内のファイルを分けて整理するー</p><p class="p-link">▶ この記事を読む</p></a></div>
+-->
+        <!-- リンク切替ここまで: expense-review-6 -->
+      </section>
+      <section class="section" id="consultation">
+        <h2>自分の業務に自動化機能を追加したい方へ</h2>
+        <p>申請内容の確認やシートへの保存など、今の業務に合わせた確認画面・自動化機能の追加をご相談いただけます。現在の作業と希望する変更を伺い、対応できる範囲をご案内します。</p>
+        <div class="page-links">
+          <a href="/contact/#consultation">
+            <p>対応例・相談内容の書き方・相談から納品まで</p>
+            <p class="p-link">▶ 制作・カスタマイズ相談の案内を見る</p>
+          </a>
+        </div>
+      </section>
+      <p class="back-link">
+        <a href="/articles/blog/">
+          ← 記事一覧に戻る
+        </a>
+      </p>
+      <section class="section">
+        <p>
+          <a href="/">
+            トップページへ戻る
+          </a>
+        </p>
+      </section>
+      <div class="ad-bottom">
+        <script src="https://adm.shinobi.jp/o/c076ac9032ddef7041a7cdb278971965">
+        </script>
+      </div>
+    </article>
+  </main>
+  <div data-include="/includes/footer.html">
+  </div>
+</body>
+
+</html>

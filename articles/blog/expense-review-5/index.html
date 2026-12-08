@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>
+    GASで経費の確認画面を作ってみた（5/6）ー色で数字の確認を手助けするー | GASで作業をもっとラクに
+  </title>
+  <meta name="description" content="数字の確認を手助けする入力欄の色とメッセージの工夫を紹介します。条件に合わせてCSSクラスと説明文を切り替えるHTMLのコード例を掲載。">
+  <meta property="og:title" content="GASで経費の確認画面を作ってみた（5/6）ー色で数字の確認を手助けするー">
+  <meta property="og:description" content="数字の確認を手助けする入力欄の色とメッセージの工夫を紹介します。条件に合わせてCSSクラスと説明文を切り替えるHTMLのコード例を掲載。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://tree-tools-gas-guide.pages.dev/articles/blog/expense-review-5/">
+  <meta property="og:image" content="https://tree-tools-gas-guide.pages.dev/assets/images/tree-toos-icon.png">
+  <link rel="canonical" href="https://tree-tools-gas-guide.pages.dev/articles/blog/expense-review-5/">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="/assets/js/includes.js">
+  </script>
+  <script src="/assets/js/common.js">
+  </script>
+  <script src="/assets/js/copy-code.js">
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism-tomorrow.css">
+  <script src="https://cdn.jsdelivr.net/npm/prismjs/prism.js">
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-javascript.min.js">
+  </script>
+  <link rel="icon" href="/assets/images/tree-toos-icon.png" type="image/png">
+</head>
+
+<body>
+  <div data-include="/includes/header.html">
+  </div>
+  <main>
+    <nav class="breadcrumb" aria-label="パンくずリスト">
+      <ol>
+        <li>
+          <a href="/">
+            トップ
+          </a>
+        </li>
+        <li>
+          <a href="/articles/blog/">
+            記事一覧
+          </a>
+        </li>
+        <li>
+          記事
+        </li>
+      </ol>
+    </nav>
+    <article class="article-content">
+      <h1 class="page-title">
+        GASで経費の確認画面を作ってみた（5/6）ー色で数字の確認を手助けするー
+      </h1>
+      <div class="article-meta">
+        <span class="date">
+          投稿日：2026-12-08
+        </span>
+        |
+        <span class="category">
+          カテゴリ：技術
+        </span>
+        |
+        <span class="tags">
+          <span>
+            GAS
+          </span>
+          <span>
+            HTML
+          </span>
+          <span>
+            入力チェック
+          </span>
+        </span>
+      </div>
+      <div class="ad-top">
+        <script src="https://adm.shinobi.jp/o/c076ac9032ddef7041a7cdb278971965">
+        </script>
+      </div>
+      <section class="section summary">
+        <p>
+          経費の金額を確認するときに、合計や消費税の数字が合っていない箇所を、入力欄の色で知らせるようにしました。今回は、数字の確認に画面の見せ方を組み合わせる工夫を紹介します。
+        </p>
+        <p>
+          このブログは、Google Apps
+          Script（GAS）を使った自作ツールの記録や、開発の過程での気づきをまとめたものです。丁寧な解説というより、「こんなこともGASでできるんだ」というアイディアのきっかけになれば幸いです。
+        </p>
+        <p>全6回の第5回です。今回は、数字の確認が必要な入力欄を、色とメッセージで知らせる工夫を紹介します。</p>
+      </section>
+      <nav class="section toc">
+        <h2>
+          目次
+        </h2>
+        <ul>
+          <li>
+            <a href="#purpose">
+              やりたかったこと
+            </a>
+          </li>
+          <li>
+            <a href="#logic">
+              使ったロジック・ポイント
+            </a>
+          </li>
+          <li>
+            <a href="#code">
+              コード例
+            </a>
+          </li>
+          <li>
+            <a href="#memo">
+              メモ・ほかにも使えそうなこと
+            </a>
+          </li>
+          <li>
+            <a href="#related-articles">
+              関連記事
+            </a>
+          </li>
+          <li><a href="#consultation">自分の業務に自動化機能を追加したい方へ</a></li>
+        </ul>
+      </nav>
+      <div class="ad-content">
+        <script src="https://adm.shinobi.jp/o/98662ea3644e9850702d9a74c27b535b">
+        </script>
+      </div>
+      <section class="section" id="purpose">
+        <h2>
+          やりたかったこと
+        </h2>
+        <p>
+          レシートと申請内容を見比べるときは、合計金額や消費税、8％と10％の入力先などを確認しています。
+        </p>
+        <p>
+          画像と入力欄が近くにあるだけでも見比べやすくなりますが、数字の組合せを毎回すべて計算して確かめるのは手間がかかります。
+        </p>
+        <p>
+          そこで、計算で確かめられる部分は画面側でも判定し、確認が必要な入力欄の色を変えるようにしました。指摘された内容をレシートと見比べ、必要な場合に利用者が修正する流れです。
+        </p>
+      </section>
+      <section class="section" id="logic">
+        <h2>
+          使ったロジック・ポイント
+        </h2>
+        <h3>
+          ① 数字の組合せを確かめる
+        </h3>
+        <p>
+          今回の画面では、申請金額と税区分ごとの内訳が合っているか、各税区分の金額と消費税が既存の確認条件に合っているかを判定しています。
+        </p>
+        <p>
+          消費税の判定は、もともとスプレッドシートで使っていた計算方法に合わせました。税抜金額と消費税を足した税込金額から税額を計算し、切捨て・切上げで求めた下限と上限の間に、入力された税額が収まるかを見ています。8％と10％はそれぞれの税率で確認します。
+        </p>
+        <p>
+          同じデータを扱うので、シートとダイアログで確認条件をそろえることも大切でした。
+        </p>
+        <p>
+          ただし、数字のつじつまが合っていても、レシートと同じ内容だとは限りません。例えば、8％と10％の入力先が適切かどうかは、画面の判定に加えてレシートとも見比べて確認します。
+        </p>
+        <h3>
+          ② 確認が必要な入力欄を、色で知らせる
+        </h3>
+        <p>
+          数字の不一致を見つけたら、関係する入力欄の背景色を変え、見直す場所を分かりやすくします。
+        </p>
+        <p>
+          画面の上にエラーだけを表示するよりも、入力欄そのものの色が変わると、その場で数字とレシートを見比べやすくなります。
+        </p>
+        <p>
+          このような見せ方は、HTMLの要素にCSSのクラスを付け外しする方法でも作れます。JavaScriptで条件を判定し、確認が必要な場合だけ、背景色などを指定したクラスを付ける考え方です。
+        </p>
+        <p>
+          計算する処理と、色を変えるためのCSSを分けておくと、色や強調の仕方も調整しやすくなります。
+        </p>
+        <h3>
+          ③ 色だけでなく、理由も伝える
+        </h3>
+        <p>
+          色が変わるだけでは、「どこを見ればよいか」は分かっても、「なぜ確認が必要なのか」が伝わりにくくなります。
+        </p>
+        <p>
+          そこで、今回の画面では、入力欄の色に加えて確認用のメッセージも表示しています。合計と内訳が一致しない場合など、見直す理由を文字でも伝えるためです。
+        </p>
+        <p>
+          数字を修正したら、その内容でもう一度判定します。条件に合う状態になれば、注意を示す色やメッセージも更新できます。
+        </p>
+        <h3>
+          ④ 数字を直す判断は、利用者が行う
+        </h3>
+        <p>
+          合計と内訳が一致しなくても、どちらが正しいかは計算結果だけでは決まりません。合計が違う場合もあれば、内訳の一部が違う場合もあります。
+        </p>
+        <p>
+          そのため、今回の画面では数字を自動で書き換えず、利用者がレシートを確認して修正します。画面は、見直すきっかけと場所を示す役割です。
+        </p>
+        <p>
+          また、ここで入力欄に付ける色と、前回紹介した「保存後に修正セルを黄色にする」処理は、目的が異なります。入力欄の色は確認を促す表示、シートの黄色は修正した記録として使っています。
+        </p>
+        <figure>
+          <img class="article-thumb" src="/assets/images/expense-review-5-01.png"
+            alt="確認が必要な入力欄をオレンジ色、保存した修正セルを黄色で示す経費確認画面の説明例" loading="lazy">
+          <figcaption>
+            ※画面はイメージです。架空のデータを使用し、説明用に画面と列構成を簡略化しています。下のコード例は色とメッセージの切替を試すもので、この画面全体を再現するものではありません。
+          </figcaption>
+        </figure>
+      </section>
+      <div class="ad-content">
+        <script src="https://adm.shinobi.jp/o/98662ea3644e9850702d9a74c27b535b">
+        </script>
+      </div>
+      <section class="section" id="code">
+        <h2>
+          コード例
+        </h2>
+        <p>今回は、②「入力欄の色で知らせる」と③「理由をメッセージで伝える」の部分を、HTML1ファイルで試せる例にしました。合計金額と2つの内訳の不一致を、表示を切り替える条件に使っています。</p>
+        <p>このコード例には消費税の計算・判定は含めず、条件に応じて色とメッセージを切り替える仕組みを紹介します。</p>
+        <h3>
+          入力欄の色を切り替える部分（②）
+        </h3>
+        <p>
+          CSSの「.needs-check」で、注意を示す背景色と枠線の色を決めています。JavaScriptの「classList.toggle()」に、不一致かどうかを表す値を渡すと、条件に合わせてクラスを付け外しできます。
+        </p>
+        <h3>
+          理由をメッセージで伝える部分（③）
+        </h3>
+        <p>
+          メッセージの内容は「textContent」で切り替えています。合計が一致しないときは確認を促し、一致したらその結果を表示します。色と文字の両方で、いまの状態が分かるようにしました。
+        </p>
+        <h3>
+          まとめたHTML
+        </h3>
+        <div class="code-container">
+          <button class="copy-btn" type="button">
+            Copy
+          </button>
+          <pre><code class="language-markup">&lt;!DOCTYPE html&gt;
+&lt;html lang="ja"&gt;
+  &lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+    &lt;style&gt;
+      body {
+        max-width: 420px;
+        margin: 24px auto;
+        padding: 0 16px;
+        font-family: sans-serif;
+      }
+      label {
+        display: block;
+        margin-bottom: 16px;
+      }
+      input {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #777;
+      }
+      .needs-check {
+        background: #ffebd2;
+        border-color: #b45f06;
+      }
+    &lt;/style&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;h2&gt;合計と内訳の確認例&lt;/h2&gt;
+    &lt;label&gt;
+      合計金額（円）
+      &lt;input id="total" type="number" min="0" step="1" value="1000"&gt;
+    &lt;/label&gt;
+    &lt;label&gt;
+      内訳①（円）
+      &lt;input id="part1" type="number" min="0" step="1" value="600"&gt;
+    &lt;/label&gt;
+    &lt;label&gt;
+      内訳②（円）
+      &lt;input id="part2" type="number" min="0" step="1" value="300"&gt;
+    &lt;/label&gt;
+    &lt;p id="message" role="status" aria-live="polite"&gt;&lt;/p&gt;
+    &lt;script&gt;
+      const inputs = ['total', 'part1', 'part2'].map(id =&gt;
+        document.getElementById(id)
+      );
+      const message = document.getElementById('message');
+
+      function checkAmounts() {
+        inputs.forEach(input =&gt; input.classList.remove('needs-check'));
+        const values = inputs.map(input =&gt; Number(input.value));
+        const invalid = inputs.some((input, i) =&gt;
+          input.value.trim() === '' || !input.validity.valid ||
+          !Number.isSafeInteger(values[i]) || values[i] &lt; 0
+        );
+        if (invalid || !Number.isSafeInteger(values[1] + values[2])) {
+          message.textContent = '各欄に、計算できる範囲の0以上の整数を入力してください。';
+          return;
+        }
+
+        const mismatch = values[0] !== values[1] + values[2];
+        inputs.forEach(input =&gt;
+          input.classList.toggle('needs-check', mismatch)
+        );
+        message.textContent = mismatch
+          ? '合計と内訳が一致しません。元の資料と見比べて確認してください。'
+          : '合計と内訳は一致しています。内容は元の資料でも確認してください。';
+      }
+
+      inputs.forEach(input =&gt; input.addEventListener('input', checkAmounts));
+      checkAmounts();
+    &lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+        </div>
+        <p>
+          この内容を「NumberCheckExample.html」として保存すると、ブラウザだけで試せます。GASのHTML画面にも同じ考え方を使えますが、この例自体はスプレッドシートのデータを読んだり、保存したりしません。
+        </p>
+        <p>
+          初期値は、合計1,000円に対して内訳が600円と300円なので、不一致の注意が表示されます。内訳②を400円にすると、注意色が消えてメッセージも切り替わります。
+        </p>
+        <p>
+          入力のたびに判定するために「input」イベントを使っています。未入力などで計算できないときは、入力を促すメッセージに切り替え、空欄を0円とみなさないようにしています。
+        </p>
+        <p>
+          どの数字が間違っているかは、この比較だけでは分からないので、不一致のときは3つの入力欄を確認対象として色付けします。入力値を自動で書き換える処理は入れていません。
+        </p>
+      </section>
+      <section class="section" id="memo">
+        <h2>
+          メモ・ほかにも使えそうなこと
+        </h2>
+        <p>
+          数字の判定と色の変更を組み合わせる方法は、経費以外にも使えそうです。
+        </p>
+        <p>
+          例えば、見積りの合計と明細、在庫数と入出庫数など、関連する数字を見比べる画面にも応用できます。
+        </p>
+        <p>
+          すべてを自動で直す仕組みまで作らなくても、確認が必要な場所を知らせるだけで、人が確認するときの手助けになります。
+        </p>
+        <p>
+          次回は、GAS内のファイルを役割ごとに分け、変更する場所を見つけやすくする工夫を紹介します。
+        </p>
+      </section>
+      <section class="section" id="related-articles">
+        <h2>関連記事</h2>
+        <!-- リンク切替対象: expense-review-1 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <!--
+<div class="muted-box"><p>GASで経費の確認画面を作ってみた（1/6）ー画像と申請内容をまとめて確認ー</p><p>準備中</p></div>
+-->
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <div class="page-links"><a href="/articles/blog/expense-review-1/">
+            <p>GASで経費の確認画面を作ってみた（1/6）ー画像と申請内容をまとめて確認ー</p>
+            <p class="p-link">▶ この記事を読む</p>
+          </a></div>
+        <!-- リンク切替ここまで: expense-review-1 -->
+
+        <!-- リンク切替対象: expense-review-2 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <!--
+<div class="muted-box"><p>GASで経費の確認画面を作ってみた（2/6）ーメニューから処理を呼び出すー</p><p>準備中</p></div>
+-->
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <div class="page-links"><a href="/articles/blog/expense-review-2/">
+            <p>GASで経費の確認画面を作ってみた（2/6）ーメニューから処理を呼び出すー</p>
+            <p class="p-link">▶ この記事を読む</p>
+          </a></div>
+        <!-- リンク切替ここまで: expense-review-2 -->
+
+        <!-- リンク切替対象: expense-review-3 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <!--
+<div class="muted-box"><p>GASで経費の確認画面を作ってみた（3/6）ーダイアログに画像と情報を並べるー</p><p>準備中</p></div>
+-->
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <div class="page-links"><a href="/articles/blog/expense-review-3/">
+            <p>GASで経費の確認画面を作ってみた（3/6）ーダイアログに画像と情報を並べるー</p>
+            <p class="p-link">▶ この記事を読む</p>
+          </a></div>
+        <!-- リンク切替ここまで: expense-review-3 -->
+
+        <!-- リンク切替対象: expense-review-4 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <!--
+<div class="muted-box"><p>GASで経費の確認画面を作ってみた（4/6）ーダイアログでの修正をシートに反映するー</p><p>準備中</p></div>
+-->
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <div class="page-links"><a href="/articles/blog/expense-review-4/">
+            <p>GASで経費の確認画面を作ってみた（4/6）ーダイアログでの修正をシートに反映するー</p>
+            <p class="p-link">▶ この記事を読む</p>
+          </a></div>
+        <!-- リンク切替ここまで: expense-review-4 -->
+
+        <div class="muted-box">
+          <p>GASで経費の確認画面を作ってみた（5/6）ー色で数字の確認を手助けするー</p>
+          <p>この記事</p>
+        </div>
+
+        <!-- リンク切替対象: expense-review-6 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <div class="muted-box">
+          <p>GASで経費の確認画面を作ってみた（6/6）ーGAS内のファイルを分けて整理するー</p>
+          <p>準備中</p>
+        </div>
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <!--
+<div class="page-links"><a href="/articles/blog/expense-review-6/"><p>GASで経費の確認画面を作ってみた（6/6）ーGAS内のファイルを分けて整理するー</p><p class="p-link">▶ この記事を読む</p></a></div>
+-->
+        <!-- リンク切替ここまで: expense-review-6 -->
+      </section>
+      <section class="section" id="consultation">
+        <h2>自分の業務に自動化機能を追加したい方へ</h2>
+        <p>申請内容の確認やシートへの保存など、今の業務に合わせた確認画面・自動化機能の追加をご相談いただけます。現在の作業と希望する変更を伺い、対応できる範囲をご案内します。</p>
+        <div class="page-links">
+          <a href="/contact/#consultation">
+            <p>対応例・相談内容の書き方・相談から納品まで</p>
+            <p class="p-link">▶ 制作・カスタマイズ相談の案内を見る</p>
+          </a>
+        </div>
+      </section>
+      <p class="back-link">
+        <a href="/articles/blog/">
+          ← 記事一覧に戻る
+        </a>
+      </p>
+      <section class="section">
+        <p>
+          <a href="/">
+            トップページへ戻る
+          </a>
+        </p>
+      </section>
+      <div class="ad-bottom">
+        <script src="https://adm.shinobi.jp/o/c076ac9032ddef7041a7cdb278971965">
+        </script>
+      </div>
+    </article>
+  </main>
+  <div data-include="/includes/footer.html">
+  </div>
+</body>
+
+</html>

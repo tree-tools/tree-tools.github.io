@@ -1,5 +1,16 @@
 [
   {
+    "title": "GASで経費の確認画面を作ってみた（6/6）ーGAS内のファイルを分けて整理するー",
+    "url": "/articles/blog/expense-review-6/",
+    "summary": "GASの処理・設定・画面を役割ごとに整理した工夫を紹介します。HTML・CSS・JavaScriptを分けてダイアログに組み込むコード例を掲載。",
+    "date": "2026-12-10",
+    "tags": [
+      "GAS",
+      "HTML",
+      "ファイル分割"
+    ]
+  },
+  {
     "title": "GASで経費の確認画面を作ってみた（5/6）ー色で数字の確認を手助けするー",
     "url": "/articles/blog/expense-review-5/",
     "summary": "数字の確認を手助けする入力欄の色とメッセージの工夫を紹介します。条件に合わせてCSSクラスと説明文を切り替えるHTMLのコード例を掲載。",

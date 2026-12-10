@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>
+    GASで経費の確認画面を作ってみた（6/6）ーGAS内のファイルを分けて整理するー | GASで作業をもっとラクに
+  </title>
+  <meta name="description" content="GASの処理・設定・画面を役割ごとに整理した工夫を紹介します。HTML・CSS・JavaScriptを分けてダイアログに組み込むコード例を掲載。">
+  <meta property="og:title" content="GASで経費の確認画面を作ってみた（6/6）ーGAS内のファイルを分けて整理するー">
+  <meta property="og:description" content="GASの処理・設定・画面を役割ごとに整理した工夫を紹介します。HTML・CSS・JavaScriptを分けてダイアログに組み込むコード例を掲載。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://tree-tools-gas-guide.pages.dev/articles/blog/expense-review-6/">
+  <meta property="og:image" content="https://tree-tools-gas-guide.pages.dev/assets/images/tree-toos-icon.png">
+  <link rel="canonical" href="https://tree-tools-gas-guide.pages.dev/articles/blog/expense-review-6/">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="/assets/js/includes.js">
+  </script>
+  <script src="/assets/js/common.js">
+  </script>
+  <script src="/assets/js/copy-code.js">
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism-tomorrow.css">
+  <script src="https://cdn.jsdelivr.net/npm/prismjs/prism.js">
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-javascript.min.js">
+  </script>
+  <link rel="icon" href="/assets/images/tree-toos-icon.png" type="image/png">
+</head>
+
+<body>
+  <div data-include="/includes/header.html">
+  </div>
+  <main>
+    <nav class="breadcrumb" aria-label="パンくずリスト">
+      <ol>
+        <li>
+          <a href="/">
+            トップ
+          </a>
+        </li>
+        <li>
+          <a href="/articles/blog/">
+            記事一覧
+          </a>
+        </li>
+        <li>
+          記事
+        </li>
+      </ol>
+    </nav>
+    <article class="article-content">
+      <h1 class="page-title">
+        GASで経費の確認画面を作ってみた（6/6）ーGAS内のファイルを分けて整理するー
+      </h1>
+      <div class="article-meta">
+        <span class="date">
+          投稿日：2026-12-10
+        </span>
+        |
+        <span class="category">
+          カテゴリ：技術
+        </span>
+        |
+        <span class="tags">
+          <span>
+            GAS
+          </span>
+          <span>
+            HTML
+          </span>
+          <span>
+            ファイル分割
+          </span>
+        </span>
+      </div>
+      <div class="ad-top">
+        <script src="https://adm.shinobi.jp/o/c076ac9032ddef7041a7cdb278971965">
+        </script>
+      </div>
+      <section class="section summary">
+        <p>経費の確認画面では、設定、シートを操作する処理、画面の見た目などを、GASプロジェクト内の複数のファイルに分けています。今回は、変更する場所を見つけやすくするための整理方法を紹介します。</p>
+        <p>このブログは、Google Apps
+          Script（GAS）を使った自作ツールの記録や、開発の過程での気づきをまとめたものです。丁寧な解説というより、「こんなこともGASでできるんだ」というアイディアのきっかけになれば幸いです。</p>
+        <p>全6回の最終回です。今回は、GAS内のファイルを役割ごとに分け、変更する場所を見つけやすくする工夫を紹介します。</p>
+      </section>
+      <nav class="section toc">
+        <h2>
+          目次
+        </h2>
+        <ul>
+          <li>
+            <a href="#purpose">
+              やりたかったこと
+            </a>
+          </li>
+          <li>
+            <a href="#logic">
+              使ったロジック・ポイント
+            </a>
+          </li>
+          <li>
+            <a href="#code">
+              コード例
+            </a>
+          </li>
+          <li>
+            <a href="#memo">
+              メモ・ほかにも使えそうなこと
+            </a>
+          </li>
+          <li>
+            <a href="#related-articles">
+              関連記事
+            </a>
+          </li>
+          <li><a href="#consultation">自分の業務に自動化機能を追加したい方へ</a></li>
+        </ul>
+      </nav>
+      <div class="ad-content">
+        <script src="https://adm.shinobi.jp/o/98662ea3644e9850702d9a74c27b535b">
+        </script>
+      </div>
+      <section class="section" id="purpose">
+        <h2>やりたかったこと</h2>
+        <p>今回の画面には、メニューの追加、申請内容の読込み、レシート画像の表示、修正内容の保存、数字の確認など、いくつかの役割があります。</p>
+        <p>あとから「レシート提出状況の選択肢を変えたい」「入力欄の色を調整したい」となったときに、目的の場所を見つけやすくしておきたいと考えました。</p>
+        <p>そこで、GAS内のファイルを役割ごとに分け、設定を変える場所と、画面や処理を変える場所を整理しています。</p>
+      </section>
+      <section class="section" id="logic">
+        <h2>使ったロジック・ポイント</h2>
+        <h3>① 役割に合わせて、ファイルを分ける</h3>
+        <p>
+          GASでは、<code>.gs</code>はスプレッドシートの読込み・保存など、Google側で実行する処理を書くファイルです。<code>.html</code>は、ダイアログなどの画面を作るファイルで、HTMLに加えて、見た目を整えるCSSやブラウザ上で動くJavaScriptも記述できます。
+        </p>
+        <p>今回の経費確認画面では、主に次のファイルを使っています。</p>
+        <div class="table-scroll">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>ファイル</th>
+                <th>主な役割</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Code.gs</td>
+                <td>メニューやダイアログを開く処理、シートの読込み・保存など</td>
+              </tr>
+              <tr>
+                <td>Config.gs</td>
+                <td>対象列、レシート提出状況の選択肢などの設定</td>
+              </tr>
+              <tr>
+                <td>Index.html</td>
+                <td>入力欄やボタンなど、画面の構成</td>
+              </tr>
+              <tr>
+                <td>Styles.html</td>
+                <td>配置、余白、色などを整えるCSS</td>
+              </tr>
+              <tr>
+                <td>Script.html</td>
+                <td>ボタン操作や数字の確認など、画面側のJavaScript</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>例えば、入力欄の色を変えるならStyles.html、レシート提出状況の選択肢を変えるならConfig.gs、というように、変更したい内容から探す場所を絞れます。</p>
+        <p>ファイルを分ける単位に決まった正解があるわけではありません。今回は「設定」「GAS側の処理」「画面の構成」「見た目」「画面の動き」という役割で分けました。</p>
+        <h3>② 変更する設定を、まとめておく</h3>
+        <p>列の位置や選択肢などを処理のあちこちに直接書いていると、変更するときに探す場所が増えます。</p>
+        <p>今回の画面では、対象列などの設定と、レシート提出状況の選択肢をConfig.gsへまとめています。選択肢の文言を変えるときも、どこを直せばよいか分かりやすくするためです。</p>
+        <p>ただし、設定ファイルを作っただけで、ほかの処理が自動でその設定を使うわけではありません。画面や処理から、その設定を参照する形につないでおきます。</p>
+        <h3>③ 分けたHTMLを、画面に組み込む</h3>
+        <p>
+          今回のStyles.htmlとScript.htmlは、拡張子はHTMLですが、それぞれCSSとJavaScriptを入れるためのファイルです。CSSはstyleタグ、JavaScriptはscriptタグで囲んでいます。
+        </p>
+        <p>画面の構成を持つIndex.htmlへ、それらの内容を組み込んで表示します。別のファイルを作成しただけでは、画面へ自動で反映されません。</p>
+        <p>この組込みには、別ファイルの内容を読み込むために自分で用意した関数を使っています。今回の関数名はinclude_です。GASに最初からある専用のメソッド名ではありません。</p>
+        <p>HTMLを読み込む際は、HtmlService.createTemplateFromFile()でテンプレートを作り、evaluate()で組込み部分を処理してからダイアログへ渡します。</p>
+        <p>第3回では、createHtmlOutputFromFile()でHTMLファイルを読み込み、ダイアログを表示しました。</p>
+        <p>第4回では、シートから取得した値を画面に渡すため、createTemplateFromFile()とevaluate()を使っています。今回は同じ仕組みを使い、分けたHTMLファイルを組み合わせて画面を作ります。
+        </p>
+        <h3>④ ファイル名と、処理のつながりを合わせる</h3>
+        <p>ファイルを分けたあとは、「どのファイルを読み込むか」「どの関数を呼び出すか」というつながりも合わせておきます。</p>
+        <p>例えば、Styles.htmlの名前を変えたら、読み込む側の指定も変更します。メニューから呼び出す関数も、ファイルを移したからといって名前が自動で変わるわけではありません。</p>
+        <p>また、既存の処理を移すときは、同じ名前の関数を元の場所に残して重複させないようにします。</p>
+        <p>ファイルの数を増やすことよりも、「どこに何があるか」と「どうつながっているか」が分かることを大切にしています。</p>
+      </section>
+      <div class="ad-content">
+        <script src="https://adm.shinobi.jp/o/98662ea3644e9850702d9a74c27b535b">
+        </script>
+      </div>
+      <section class="section" id="code">
+        <h2>コード例</h2>
+        <p>GASでコード例を試す際の基本操作や認証は、次のガイドで確認できます。この記事のファイル名・設定などは、各コード例の説明に従ってください。</p>
+        <div class="page-links">
+          <a href="/beginner/try-first-gas.html">
+            <p>GASを開いてコードを保存・実行する基本操作を確認する</p>
+            <p class="p-link">▶ GASを使い始めるための操作ガイド</p>
+          </a>
+        </div>
+        <div class="page-links">
+          <a href="/beginner/auth-guide.html">
+            <p>初回実行やサービスの利用で認証が必要になったときに確認する</p>
+            <p class="p-link">▶ GASの認証ガイド</p>
+          </a>
+        </div>
+        <p>今回は、画面・見た目・動きを分けて組み込む、小さなダイアログの例です。Code.gsと3つのHTMLファイルを使います。実際の経費確認画面にある設定ファイルやシートへの保存処理は、この例には含めていません。</p>
+        <p>Index.htmlの「&lt;?!= include_(&#x27;Styles&#x27;); ?&gt;」と「&lt;?!= include_(&#x27;Script&#x27;);
+          ?&gt;」が、それぞれのファイルの内容を組み込む場所です。ファイル名は拡張子を付けずに指定します。</p>
+        <p>
+          Code.gsでは、createTemplateFromFile()とevaluate()でテンプレートを処理します。include_()は、createHtmlOutputFromFile()とgetContent()で、指定したファイルの内容を文字列として返す自作関数です。組み込むのは自分で用意したCSSとJavaScriptです。
+        </p>
+        <h3>試し方</h3>
+        <p>説明用のスプレッドシートから「拡張機能 → Apps
+          Script」を開き、Code.gsと、HTMLファイルのIndex・Styles・Scriptを作成して、以下の内容を保存します。HTMLファイル名に.htmlを二重に付けないようにします。</p>
+        <p>
+          エディタの実行する関数でshowSplitExampleを選んで実行します。初回に権限確認が出た場合は内容を確認して許可し、スプレッドシートの画面に戻ります。ボタンを押して案内文が変われば、Script.htmlの処理が動いています。Webアプリとしてのデプロイは不要です。
+        </p>
+        <h3>Code.gs</h3>
+        <div class="code-container"><button class="copy-btn" type="button">Copy</button>
+          <pre><code class="language-javascript">function showSplitExample() {
+  const screen = HtmlService.createTemplateFromFile(&#x27;Index&#x27;)
+    .evaluate()
+    .setWidth(420)
+    .setHeight(240);
+  SpreadsheetApp.getUi().showModalDialog(screen, &#x27;ファイル分割の例&#x27;);
+}
+
+// 自分で用意する、別ファイルの内容を読み込む関数です。
+function include_(fileName) {
+  return HtmlService.createHtmlOutputFromFile(fileName).getContent();
+}
+</code></pre>
+        </div>
+        <h3>Index.html</h3>
+        <div class="code-container"><button class="copy-btn" type="button">Copy</button>
+          <pre><code class="language-markup">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;ja&quot;&gt;
+  &lt;head&gt;
+    &lt;base target=&quot;_top&quot;&gt;
+    &lt;meta charset=&quot;UTF-8&quot;&gt;
+    &lt;?!= include_(&#x27;Styles&#x27;); ?&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;h2&gt;ファイルを分けた画面&lt;/h2&gt;
+    &lt;p id=&quot;message&quot; role=&quot;status&quot; aria-live=&quot;polite&quot;&gt;ボタンを押してみてください。&lt;/p&gt;
+    &lt;button id=&quot;checkButton&quot; type=&quot;button&quot;&gt;表示を切り替える&lt;/button&gt;
+    &lt;?!= include_(&#x27;Script&#x27;); ?&gt;
+  &lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+        </div>
+        <h3>Styles.html</h3>
+        <div class="code-container"><button class="copy-btn" type="button">Copy</button>
+          <pre><code class="language-markup">&lt;style&gt;
+  body {
+    padding: 16px;
+    font-family: sans-serif;
+    line-height: 1.7;
+    color: #333;
+  }
+  button {
+    padding: 8px 16px;
+    border: 1px solid #386b57;
+    border-radius: 6px;
+    background: #eef6f1;
+    color: #244e3f;
+    cursor: pointer;
+  }
+&lt;/style&gt;
+</code></pre>
+        </div>
+        <h3>Script.html</h3>
+        <div class="code-container"><button class="copy-btn" type="button">Copy</button>
+          <pre><code class="language-markup">&lt;script&gt;
+  document.getElementById(&#x27;checkButton&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+    document.getElementById(&#x27;message&#x27;).textContent =
+      &#x27;Script.htmlに分けた処理が動きました。&#x27;;
+  });
+&lt;/script&gt;
+</code></pre>
+        </div>
+        <p>色や余白を変えるときはStyles.html、ボタンの動きを変えるときはScript.htmlを編集します。ファイルを分けても、表示するときには1つの画面に組み込まれます。</p>
+      </section>
+      <section class="section" id="memo">
+        <h2>メモ・ほかにも使えそうなこと</h2>
+        <p>最初は短いコードでも、機能を追加したり、表示を調整したりするうちに、扱う内容が増えていきます。</p>
+        <p>そのときに、よく変える設定や画面の見た目を分けておくと、あとから手を入れる場所を探しやすくなります。経費確認だけでなく、ほかのGASツールにも使えそうな整理方法です。</p>
+        <p>今回の全6回では、メニューから画面を開き、画像と申請内容を並べ、修正内容をシートへ反映し、色で数字の確認を手助けする使い方を紹介しました。</p>
+        <p>それぞれの機能を組み合わせることで、普段使っているスプレッドシートに、作業に合わせた確認画面を用意できました。自分の作業でも「一覧のままでは確認しにくい部分はないか」と考えるきっかけになればうれしいです。</p>
+      </section>
+      <section class="section" id="related-articles">
+        <h2>関連記事</h2>
+        <!-- リンク切替対象: expense-review-1 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <!--
+<div class="muted-box"><p>GASで経費の確認画面を作ってみた（1/6）ー画像と申請内容をまとめて確認ー</p><p>準備中</p></div>
+-->
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <div class="page-links"><a href="/articles/blog/expense-review-1/">
+            <p>GASで経費の確認画面を作ってみた（1/6）ー画像と申請内容をまとめて確認ー</p>
+            <p class="p-link">▶ この記事を読む</p>
+          </a></div>
+        <!-- リンク切替ここまで: expense-review-1 -->
+
+        <!-- リンク切替対象: expense-review-2 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <!--
+<div class="muted-box"><p>GASで経費の確認画面を作ってみた（2/6）ーメニューから処理を呼び出すー</p><p>準備中</p></div>
+-->
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <div class="page-links"><a href="/articles/blog/expense-review-2/">
+            <p>GASで経費の確認画面を作ってみた（2/6）ーメニューから処理を呼び出すー</p>
+            <p class="p-link">▶ この記事を読む</p>
+          </a></div>
+        <!-- リンク切替ここまで: expense-review-2 -->
+
+        <!-- リンク切替対象: expense-review-3 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <!--
+<div class="muted-box"><p>GASで経費の確認画面を作ってみた（3/6）ーダイアログに画像と情報を並べるー</p><p>準備中</p></div>
+-->
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <div class="page-links"><a href="/articles/blog/expense-review-3/">
+            <p>GASで経費の確認画面を作ってみた（3/6）ーダイアログに画像と情報を並べるー</p>
+            <p class="p-link">▶ この記事を読む</p>
+          </a></div>
+        <!-- リンク切替ここまで: expense-review-3 -->
+
+        <!-- リンク切替対象: expense-review-4 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <!--
+<div class="muted-box"><p>GASで経費の確認画面を作ってみた（4/6）ーダイアログでの修正をシートに反映するー</p><p>準備中</p></div>
+-->
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <div class="page-links"><a href="/articles/blog/expense-review-4/">
+            <p>GASで経費の確認画面を作ってみた（4/6）ーダイアログでの修正をシートに反映するー</p>
+            <p class="p-link">▶ この記事を読む</p>
+          </a></div>
+        <!-- リンク切替ここまで: expense-review-4 -->
+
+        <!-- リンク切替対象: expense-review-5 -->
+        <!-- 準備中用：未公開時はこちらを表示。公開後はこのdiv全体をコメントアウト -->
+        <!--
+<div class="muted-box"><p>GASで経費の確認画面を作ってみた（5/6）ー色で数字の確認を手助けするー</p><p>準備中</p></div>
+-->
+        <!-- 公開済み用：公開後はこちらのdivを表示。未公開時はコメントアウト -->
+        <div class="page-links"><a href="/articles/blog/expense-review-5/">
+            <p>GASで経費の確認画面を作ってみた（5/6）ー色で数字の確認を手助けするー</p>
+            <p class="p-link">▶ この記事を読む</p>
+          </a></div>
+        <!-- リンク切替ここまで: expense-review-5 -->
+
+        <div class="muted-box">
+          <p>GASで経費の確認画面を作ってみた（6/6）ーGAS内のファイルを分けて整理するー</p>
+          <p>この記事</p>
+        </div>
+      </section>
+      <section class="section" id="consultation">
+        <h2>自分の業務に自動化機能を追加したい方へ</h2>
+        <p>申請内容の確認やシートへの保存など、今の業務に合わせた確認画面・自動化機能の追加をご相談いただけます。現在の作業と希望する変更を伺い、対応できる範囲をご案内します。</p>
+        <div class="page-links">
+          <a href="/contact/#consultation">
+            <p>対応例・相談内容の書き方・相談から納品まで</p>
+            <p class="p-link">▶ 制作・カスタマイズ相談の案内を見る</p>
+          </a>
+        </div>
+      </section>
+      <p class="back-link">
+        <a href="/articles/blog/">
+          ← 記事一覧に戻る
+        </a>
+      </p>
+      <section class="section">
+        <p>
+          <a href="/">
+            トップページへ戻る
+          </a>
+        </p>
+      </section>
+      <div class="ad-bottom">
+        <script src="https://adm.shinobi.jp/o/c076ac9032ddef7041a7cdb278971965">
+        </script>
+      </div>
+    </article>
+  </main>
+  <div data-include="/includes/footer.html">
+  </div>
+</body>
+
+</html>

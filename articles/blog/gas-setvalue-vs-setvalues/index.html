@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GASでスプレッドシートの書き込みが遅いときに｜setValueとsetValuesを実測比較 | GASで作業をもっとラクに</title>
+  <meta name="description" content="GASでスプレッドシートへの転記が遅いときは、一括書き込みで改善できる場合があります。setValueとsetValuesの処理時間を100行・1,000行・10,000行で実測し、getValuesとsetValuesでまとめて転記するコード例を紹介します。">
+  <meta property="og:title" content="GASでスプレッドシートの書き込みが遅いときに｜setValueとsetValuesを実測比較">
+  <meta property="og:description" content="GASでスプレッドシートへの転記が遅いときは、一括書き込みで改善できる場合があります。setValueとsetValuesの処理時間を100行・1,000行・10,000行で実測し、getValuesとsetValuesでまとめて転記するコード例を紹介します。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://tree-tools-gas-guide.pages.dev/articles/blog/gas-setvalue-vs-setvalues/">
+  <meta property="og:image" content="https://tree-tools-gas-guide.pages.dev/assets/images/tree-toos-icon.png">
+  <link rel="canonical" href="https://tree-tools-gas-guide.pages.dev/articles/blog/gas-setvalue-vs-setvalues/">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="/assets/js/includes.js"></script>
+  <script src="/assets/js/common.js"></script>
+  <script src="/assets/js/copy-code.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism-tomorrow.css">
+  <script src="https://cdn.jsdelivr.net/npm/prismjs/prism.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-javascript.min.js"></script>
+  <link rel="icon" href="/assets/images/tree-toos-icon.png" type="image/png">
+</head>
+<body>
+  <div data-include="/includes/header.html"></div>
+  <main>
+    <nav class="breadcrumb" aria-label="パンくずリスト">
+      <ol>
+        <li><a href="/">トップ</a></li>
+        <li><a href="/articles/blog/">記事一覧</a></li>
+        <li>記事</li>
+      </ol>
+    </nav>
+    <article class="article-content">
+      <h1 class="page-title">GASでスプレッドシートの書き込みが遅いときに｜setValueとsetValuesを実測比較</h1>
+      <div class="article-meta">
+        <span class="date">投稿日：<time datetime="2026-12-14">2026-12-14</time></span> |
+        <span class="category">カテゴリ：技術</span> |
+        <span class="tags"><span>GAS</span><span>スプレッドシート</span><span>業務効率化</span></span>
+      </div>
+      <div class="ad-top">
+        <script src="https://adm.shinobi.jp/o/c076ac9032ddef7041a7cdb278971965"></script>
+      </div>
+      <section class="section summary">
+        <p>GASでスプレッドシートにデータを転記するとき、少ない件数では気にならなかった処理も、行数が増えると時間がかかることがあります。最後に一覧がそろえばよい処理なら、複数行をまとめて書き込むことで待ち時間を短縮できる場合があります。</p>
+        <p>今回は、<code>setValue()</code> で1行ずつ書く方法と、<code>setValues()</code> でまとめて書く方法を、同じデータで比較しました。実測結果に続いて、同じシートの左側から右側へデータを転記する例を紹介します。</p>
+        <p>このブログは、Google Apps Script（GAS）を使った自作ツールの記録や、開発の過程での気づきをまとめたものです。<br>
+          丁寧な解説というより、<strong>「こんなこともGASでできるんだ」</strong>というアイディアのきっかけになれば幸いです。</p>
+      </section>
+      <nav class="section toc" aria-labelledby="article-toc-heading">
+        <h2 id="article-toc-heading">目次</h2>
+        <ul>
+          <li><a href="#benchmark">100行・1,000行・10,000行の書き込み時間を比較</a></li>
+          <li><a href="#why-batch">一括書き込みで処理が速くなる理由</a></li>
+          <li><a href="#method-comparison">setValueとsetValuesの違い</a></li>
+          <li><a href="#transfer-example">コード例｜同じシート内で注文データを転記する</a></li>
+          <li><a href="#timing-variation">1行ずつ書くと、同じ行数でも待ち時間に差が出た</a></li>
+          <li><a href="#when-to-write-individually">個別に書き込む方が向いているケース</a></li>
+          <li><a href="#check-after-change">変更後に処理時間と転記結果を確かめる</a></li>
+          <li><a href="#conclusion">まとめ</a></li>
+          <li><a href="#related-articles">関連記事</a></li>
+        </ul>
+      </nav>
+      <div class="ad-content">
+        <script src="https://adm.shinobi.jp/o/98662ea3644e9850702d9a74c27b535b"></script>
+      </div>
+      <section class="section" id="benchmark">
+        <h2>100行・1,000行・10,000行の書き込み時間を比較</h2>
+        <p>書き込み方による時間の差が、行数によってどう変わるかを調べました。空にしたシートのA列に、100行・1,000行・10,000行分の連番を書き込みます。1行ずつ書く方法とまとめて書く方法を交互に試し、各回の書き込み時間を測った後で、値と並び順を確認しました。</p>
+        <div class="table-scroll" role="region" aria-label="100行・1,000行・10,000行の書き込み時間を比較" tabindex="0">
+          <table class="compare-table benchmark-table">
+            <thead><tr><th scope="col">書き込む<br>行数</th><th scope="col">1行ずつ<br><code>setValue()</code></th><th scope="col">まとめて<br><code>setValues()</code></th><th scope="col">各方式の<br>試行数</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">100行</th><td><span class="table-line">0.60秒</span><span class="table-line duration-range">（0.52〜1.04秒）</span></td><td><span class="table-line">0.42秒</span><span class="table-line duration-range">（0.38〜0.53秒）</span></td><td>3回</td></tr>
+              <tr><th scope="row">1,000行</th><td><span class="table-line">50.18秒</span><span class="table-line duration-range">（6.47〜155.34秒）</span></td><td><span class="table-line">0.48秒</span><span class="table-line duration-range">（0.30〜0.65秒）</span></td><td>9回</td></tr>
+              <tr><th scope="row">10,000行</th><td><span class="table-line">134.13秒</span><span class="table-line duration-range">（32.55〜354.35秒）</span></td><td><span class="table-line">0.84秒</span><span class="table-line duration-range">（0.58〜1.95秒）</span></td><td>9回</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-caption">表は、各方式の測定時間を<strong>中央値（最小〜最大）</strong>で示しています。</p>
+        <p>100行では、両方式の測定時間は約0.4〜1.0秒でした。1,000行と10,000行では、各9回すべての比較で一括書き込みの方が速く、中央値はそれぞれ<strong>約0.5秒と約0.8秒</strong>でした。1行ずつ書いた場合は<strong>約50秒と約134秒</strong>です。</p>
+      </section>
+      <section class="section" id="why-batch">
+        <h2>一括書き込みで処理が速くなる理由</h2>
+        <p>Googleの公式ガイド（2026年12月9日確認）は、スプレッドシートへの読み書きを減らし、配列で処理した結果をまとめて書き戻す方法を推奨しています。A列に1行ずつ値を貼り付けると、同じ操作を1,000回とか10,000回繰り返すことになります。一括書き込みでは、書き込み先の範囲を指定し、用意した値をまとめて1回で渡せます。<strong>処理時間を縮めるには、スプレッドシートに対して読み書きを行う回数を減らすのがポイントです。</strong></p>
+        <p><a href="https://developers.google.com/apps-script/guides/support/best-practices#use_batch_operations" target="_blank" rel="noopener noreferrer">Google公式のベストプラクティス（一括操作）</a></p>
+      </section>
+      <section class="section" id="method-comparison">
+        <h2>setValueとsetValuesの違い</h2>
+        <div class="table-scroll" role="region" aria-label="setValueとsetValuesの違い" tabindex="0">
+          <table class="compare-table">
+            <thead><tr><th scope="col">メソッド</th><th scope="col">渡す値</th><th scope="col">使用例</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>setValue()</code></th><td>1つの値</td><td>A1に「完了」を入れる。A1:A3の各セルに同じ「完了」を入れることもできます。</td></tr>
+              <tr><th scope="row"><code>setValues()</code></th><td>行と列を持つ二次元配列</td><td>A1:A3に上から1、2、3をそれぞれ入れる。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><code>setValues()</code> に渡す配列は、書き込み先の範囲と行数・列数をそろえます。たとえば、A1:A3に1、2、3を入れる場合は、3行×1列の <code>[[1], [2], [3]]</code> を渡します。</p>
+      </section>
+      <div class="ad-content">
+        <script src="https://adm.shinobi.jp/o/98662ea3644e9850702d9a74c27b535b"></script>
+      </div>
+      <section class="section" id="transfer-example">
+        <h2>コード例｜同じシート内で注文データを転記する</h2>
+        <p>左側のA2:C101に並ぶ100行分の注文番号・商品名・数量を、右側のE2:G101へ転記します。1行目は見出しです。試すときは、この配置の確認用シートを開いて実行してください。</p>
+        <p>実測ではA列だけに書き込んだため、1行ずつ書く方法では <code>setValue()</code> を使いました。この転記例は1行に3列あるため、どちらの方法も <code>setValues()</code> を使います。変更前と変更後で違うのは、1回の操作で扱う行数です。</p>
+        <h3>変更前｜1行ずつ読み取って貼り付ける</h3>
+        <div class="code-container">
+          <button class="copy-btn" type="button">Copy</button>
+          <pre><code class="language-javascript">function copyOrdersRowByRow() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+
+  for (let row = 2; row &lt;= 101; row++) {
+    const order = sheet.getRange(row, 1, 1, 3).getValues();
+    sheet.getRange(row, 5, 1, 3).setValues(order);
+  }
+}</code></pre>
+        </div>
+        <p>まずA2:C2の3項目をまとめて取得し、E2:G2に貼り付けます。次にA3:C3を取得してE3:G3に貼り付けます。この操作を100行分繰り返します。</p>
+        <h3>変更後｜複数行をまとめて貼り付ける</h3>
+        <div class="code-container">
+          <button class="copy-btn" type="button">Copy</button>
+          <pre><code class="language-javascript">function copyOrdersInBatch() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+
+  const orders = sheet.getRange(&#x27;A2:C101&#x27;).getValues();
+  sheet.getRange(&#x27;E2:G101&#x27;).setValues(orders);
+}</code></pre>
+        </div>
+        <p>変更後は <code>getValues()</code> でA2:C101を読み取り、<code>setValues()</code> でE2:G101に貼り付けます。操作する範囲を1行から100行に広げることで、シートへの書き込みは100回から1回に、読み取りも100回から1回に減ります。</p>
+        <p><a href="https://developers.google.com/apps-script/reference/spreadsheet/range#getvalues" target="_blank" rel="noopener noreferrer">Google公式のRangeリファレンス</a></p>
+      </section>
+      <section class="section" id="timing-variation">
+        <h2>1行ずつ書くと、同じ行数でも待ち時間に差が出た</h2>
+        <p>まとめて書く方が速いとは思っていましたが、ここまで差が出るとは思いませんでした。個別書き込みの時間は回によって大きく変わったので、1,000行と10,000行はさらに2セット測りました。1,000行の個別書き込みだけでも約6〜155秒と幅があり、転記が終わってから次の作業に進む場合、待ち時間を見積もりにくくなります。</p>
+        <p>GASはGoogleのサーバーで動きます。Google側の負荷や処理待ちはばらつきの要因として考えられますが、今回の結果から原因は特定できません。手元のWi-Fiや端末の状態は、シートに結果が表示されるまでの体感時間に影響することがあります。</p>
+        <p><a href="https://developers.google.com/apps-script/overview" target="_blank" rel="noopener noreferrer">Google公式のApps Script概要</a></p>
+      </section>
+      <section class="section" id="when-to-write-individually">
+        <h2>個別に書き込む方が向いているケース</h2>
+        <section class="muted-box">
+          <h3>変更するセルが少ない場合</h3>
+          <p>数セルのステータスだけを直すなら、対象セルを指定すると変更範囲が分かりやすくなります。</p>
+        </section>
+        <section class="muted-box">
+          <h3>書き込んだ値を、その直後の処理で使う場合</h3>
+          <p>例えば1件分の値をシートに設定し、その値を使ってPDFを作る処理です。この手順では、書き込む順序やタイミングにも意味があります。</p>
+        </section>
+        <section class="muted-box">
+          <h3>書き込み先が飛び飛びの場合</h3>
+          <p>間に残したい値や数式があるなら、まとめて指定した範囲で上書きしないように、どのセルを変えてよいか先に確認します。</p>
+        </section>
+      </section>
+      <section class="section" id="check-after-change">
+        <h2>変更後に処理時間と転記結果を確かめる</h2>
+        <section class="muted-box">
+          <h3>速さを確かめる</h3>
+          <p>実際の転記には読み取りや集計も含まれることがあります。待ち時間がどのくらい減るかを知るには、普段使うデータを使い、同じ行数・同じ入力で転記処理全体を変更前後で複数回測ります。</p>
+        </section>
+        <section class="muted-box">
+          <h3>結果を確かめる</h3>
+          <p>一括書き込みで範囲の指定がずれると、見出しを上書きしたり、別の行に値を入れたりすることがあります。想定した範囲に同じ値が同じ順番で入り、対象外のセルが変わっていないかを確認します。</p>
+        </section>
+      </section>
+      <section class="section" id="conclusion">
+        <h2>まとめ</h2>
+        <p>今回の計測では、1,000行の書き込みにかかった時間の中央値は、1行ずつ書くと50.18秒、まとめて書くと0.48秒でした。転記に時間がかかるときは、まずループの中でシートの読み書きを繰り返していないか確認してみてください。</p>
+        <p>連続した範囲を転記するなら、<code>getValues()</code> でまとめて読み取り、<code>setValues()</code> で一度に書き込めます。途中に残したい数式がある場合は、書き込む範囲を分けましょう。変更後は、普段使うデータで転記全体の所要時間を測り、値の並びや残したい数式も確認しておくと安心です。</p>
+      </section>
+      <section class="section" id="related-articles">
+        <h2>関連記事</h2>
+        <div class="page-links">
+          <a href="/articles/blog/sheet-range-value/">
+            <p>セルの範囲指定や値の読み書きを確認したい方へ。</p>
+            <p class="p-link">▶ スプレッドシート操作の実践入門</p>
+          </a>
+        </div>
+        <div class="page-links">
+          <a href="/articles/blog/ec-csv-to-spreadsheet/">
+            <p>一括書き込みを転記ツールに使った実例です。</p>
+            <p class="p-link">▶ ECサイトのCSVをスプレッドシートに自動転記するGASツール</p>
+          </a>
+        </div>
+      </section>
+      <p class="back-link"><a href="/articles/blog/">← 記事一覧に戻る</a></p>
+      <section class="section"><p><a href="/">トップページへ戻る</a></p></section>
+      <div class="ad-bottom">
+        <script src="https://adm.shinobi.jp/o/c076ac9032ddef7041a7cdb278971965"></script>
+      </div>
+    </article>
+  </main>
+  <div data-include="/includes/footer.html"></div>
+</body>
+</html>

@@ -307,6 +307,39 @@ img.guide-img {
   }
 }
 
+.benchmark-table {
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: 0;
+}
+
+.benchmark-table :is(th, td) {
+  padding: 0.45rem 0.4rem;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.benchmark-table .table-line {
+  display: block;
+  white-space: nowrap;
+}
+
+.benchmark-table .duration-range {
+  font-size: 0.85em;
+}
+@media (max-width: 480px) {
+  .benchmark-table {
+    font-size: 0.8125rem;
+  }
+  .benchmark-table :is(th, td) {
+    padding-inline: 0.2rem;
+  }
+}
+
+.table-caption {
+  text-align: right;
+}
+
 .section {
   margin-bottom: 0;
   padding: 60px 0 16px 0;

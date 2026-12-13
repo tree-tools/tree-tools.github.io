@@ -1,5 +1,16 @@
 [
   {
+    "title": "GASでスプレッドシートの書き込みが遅いときに｜setValueとsetValuesを実測比較",
+    "url": "/articles/blog/gas-setvalue-vs-setvalues/",
+    "summary": "setValueとsetValuesの書き込み時間を100行・1,000行・10,000行で比較し、データをまとめて転記するコード例を紹介します。",
+    "date": "2026-12-14",
+    "tags": [
+      "GAS",
+      "スプレッドシート",
+      "業務効率化"
+    ]
+  },
+  {
     "title": "GASで経費の確認画面を作ってみた（6/6）ーGAS内のファイルを分けて整理するー",
     "url": "/articles/blog/expense-review-6/",
     "summary": "GASの処理・設定・画面を役割ごとに整理した工夫を紹介します。HTML・CSS・JavaScriptを分けてダイアログに組み込むコード例を掲載。",

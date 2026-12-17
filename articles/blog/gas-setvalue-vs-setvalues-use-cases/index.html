@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GASのsetValueはどんなときに使う？｜setValuesとの使い分け | GASで作業をもっとラクに</title>
+  <meta name="description" content="GASでスプレッドシートを更新するとき、個別の書き込みと一括書き込みをどう使い分けるかを解説します。書き込むタイミング、条件分岐、更新するセルの数や範囲を、具体例をもとに考えます。">
+  <meta property="og:title" content="GASのsetValueはどんなときに使う？｜setValuesとの使い分け">
+  <meta property="og:description" content="GASでスプレッドシートを更新するとき、個別の書き込みと一括書き込みをどう使い分けるかを解説します。書き込むタイミング、条件分岐、更新するセルの数や範囲を、具体例をもとに考えます。">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://tree-tools-gas-guide.pages.dev/articles/blog/gas-setvalue-vs-setvalues-use-cases/">
+  <meta property="og:image" content="https://tree-tools-gas-guide.pages.dev/assets/images/tree-toos-icon.png">
+  <link rel="canonical" href="https://tree-tools-gas-guide.pages.dev/articles/blog/gas-setvalue-vs-setvalues-use-cases/">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <script src="/assets/js/includes.js"></script>
+  <script src="/assets/js/common.js"></script>
+  <link rel="icon" href="/assets/images/tree-toos-icon.png" type="image/png">
+</head>
+<body>
+  <div data-include="/includes/header.html"></div>
+  <main>
+    <nav class="breadcrumb" aria-label="パンくずリスト">
+      <ol>
+        <li><a href="/">トップ</a></li>
+        <li><a href="/articles/blog/">記事一覧</a></li>
+        <li>記事</li>
+      </ol>
+    </nav>
+    <article class="article-content">
+      <h1 class="page-title">GASのsetValueはどんなときに使う？｜setValuesとの使い分け</h1>
+      <div class="article-meta">
+        <span class="date">投稿日：<time datetime="2026-12-17">2026-12-17</time></span> |
+        <span class="category">カテゴリ：技術</span> |
+        <span class="tags"><span>GAS</span><span>スプレッドシート</span><span>業務効率化</span></span>
+      </div>
+      <div class="ad-top">
+        <script src="https://adm.shinobi.jp/o/c076ac9032ddef7041a7cdb278971965"></script>
+      </div>
+      <section class="section summary">
+        <p>大量のデータをスプレッドシートに書き込むなら、まとめて書き込む方法が向いています。更新するセルが少ないときや、書き込んだ値をすぐ次の処理で使うときは、個別に書き込む方が適している場合もあります。</p>
+        <p>このブログは、Google Apps Script（GAS）を使った自作ツールの記録や、開発の過程での気づきをまとめたものです。<br>
+          丁寧な解説というより、<strong>「こんなこともGASでできるんだ」</strong>というアイディアのきっかけになれば幸いです。</p>
+      </section>
+      <nav class="section toc" aria-labelledby="article-toc-heading">
+        <h2 id="article-toc-heading">目次</h2>
+        <ul>
+          <li><a href="#when-to-use-setvalue">一括書き込みが速いなら、setValueは使わなくていい？</a></li>
+          <li><a href="#write-before-next-step">書き込んだ値をすぐ次の処理で使う</a></li>
+          <li><a href="#follow-per-record">条件分岐と更新を1件ずつ追いたい</a></li>
+          <li><a href="#few-cells">更新するセルが少ないとき</a></li>
+          <li><a href="#write-only-changed-cells">値が変わったセルだけに書き込む</a></li>
+          <li><a href="#choose-write-method">自分の処理では、どちらを選ぶ？</a></li>
+          <li><a href="#conclusion">まとめ</a></li>
+          <li><a href="#related-articles">関連記事</a></li>
+        </ul>
+      </nav>
+      <div class="ad-content">
+        <script src="https://adm.shinobi.jp/o/98662ea3644e9850702d9a74c27b535b"></script>
+      </div>
+      <section class="section" id="when-to-use-setvalue">
+  <h2>一括書き込みが速いなら、setValueは使わなくていい？</h2>
+  <p>前編では、GASでスプレッドシートに大量のデータを書き込むとき、個別に書く方法とまとめて書く方法を比較しました。</p>
+  <div class="page-links"><a href="/articles/blog/gas-setvalue-vs-setvalues/"><p>前編をまだ読んでいない方は、比較に使った条件と測定結果をこちらで確認できます。</p><p class="p-link">▶ GASでスプレッドシートの書き込みが遅いときに｜setValueとsetValuesを実測比較</p></a></div>
+  <p>どちらの書き方が合うかを考えるときは、<strong>いつ書くか、いくつ更新するか、どの範囲を変えてよいか、後から処理を追いやすいか</strong>を見ると判断しやすくなります。</p>
+</section>
+      <section class="section" id="write-before-next-step">
+  <h2>書き込んだ値をすぐ次の処理で使う</h2>
+  <p>たとえば、スプレッドシートのテンプレートを使って請求書PDFを作る処理を考えます。テンプレートに1件目の請求番号を入力すると、その番号に対応する明細や金額が表示されます。その内容でPDFを作ってから、2件目の請求番号に入れ替えます。</p>
+  <p>この処理では、PDFを作るたびにテンプレートがその請求書の内容になっている必要があります。請求番号の書き込みを最後にまとめると、それまでに作るPDFが参照する内容が変わってしまいます。ここで大切なのは、<strong>書き込んだ値を次の処理が使うタイミング</strong>です。</p>
+  <p>1件ずつ処理する中でも、請求番号だけを入れ替えるなら <code>setValue()</code>、隣り合う複数の入力欄へ別々の値をまとめて入れるなら <code>setValues()</code> を使えます。1件ずつ進めることと、その1件の中で書き込みをまとめることは両立します。</p>
+  <p><a href="https://developers.google.com/apps-script/reference/spreadsheet/range" target="_blank" rel="noopener noreferrer">Google公式のRangeリファレンス</a></p>
+</section>
+      <section class="section" id="follow-per-record">
+  <h2>条件分岐と更新を1件ずつ追いたい</h2>
+  <p>たとえば、申請一覧をチェックする処理で、必須項目がそろっていれば「確認済み」、不足があれば「要確認」と記録するとします。不足がある行だけは、別の欄に確認理由も書き込みます。</p>
+  <p>処理を直す担当者が「この行ではどの条件に当てはまり、どのセルが変わるか」を追いたいときは、対象行の確認から書き込みまでを近くに置くと、読みやすい場合があります。一方、対象が多く、更新先が決まっているなら、行ごとの判定結果を配列にためて、書き込みだけまとめる方法もあります。</p>
+  <p>条件が複数あるときは、<strong>後から更新の理由を追いやすいか</strong>と、<strong>普段の件数で待ち時間が長くなりすぎないか</strong>を合わせて考えます。</p>
+</section>
+      <section class="section" id="few-cells">
+  <h2>更新するセルが少ないとき</h2>
+  <p>何千行もある進捗表でも、その日に「完了」にするセルが数個だけということがあります。その場合、変更するセルを個別に指定すれば、どこを更新する処理なのかが分かりやすくなります。</p>
+  <p>判断の目安は、<strong>表全体の大きさより、今回実際に更新するセルの数</strong>です。運用が変わって一度に更新する件数が増えたら、まとめられる範囲があるか見直します。</p>
+</section>
+      <div class="ad-content">
+        <script src="https://adm.shinobi.jp/o/98662ea3644e9850702d9a74c27b535b"></script>
+      </div>
+      <section class="section" id="write-only-changed-cells">
+  <h2>値が変わったセルだけに書き込む</h2>
+  <p>たとえば、商品一覧で価格が変わった商品だけを更新する場合です。価格が変わったセルだけを書き込み先に指定すれば、変更のない商品の価格や、間にある金額計算の数式を触らずに済みます。</p>
+  <section class="muted-box">
+  <h3>同じ値を書き直した場合</h3>
+  <p>検証用のスプレッドシートで、同じ数値をそのまま書き込んだところ、1セルに書いた場合も、3セルをまとめて書いた場合も、書き込み先がファイル全体の変更履歴に表示されました。</p>
+</section>
+  <section class="muted-box">
+  <h3>範囲内の一部だけ値を変えた場合</h3>
+  <p>3セルをまとめて書き込んで実際に値を変えたのが1セルだけのケースでも、変更履歴には書き込み先の3セルが表示されました。</p>
+</section>
+  <p>今回のように、変更履歴を見て実際に値が変わったセルを追いたいときは、書き込み前に値を比べて、変わるセルだけを更新すると、書き込む範囲を絞れます。</p>
+  <p>更新先が飛び飛びなら、対象セルだけを個別に指定する方法があります。変更が連続する範囲がいくつかあるなら、その範囲ごとにまとめて更新する方法もあります。どちらを選ぶ場合も、更新してよい範囲を先に決めておくと、必要なセルだけに書き込めます。</p>
+</section>
+      <section class="section" id="choose-write-method">
+  <h2>自分の処理では、どちらを選ぶ？</h2>
+  <section class="muted-box">
+  <h3>書き込むタイミングを確認する</h3>
+  <p>まず、書き込んだ値を後続処理がいつ使うかを確認します。請求書の例のように、書くたびにその内容で次の処理をするなら、そのタイミングを保ちます。最後に大量の一覧がそろえばよいなら、一括書き込みが候補になります。</p>
+</section>
+  <section class="muted-box">
+  <h3>更新するセルの数と位置を確認する</h3>
+  <p>次に、今回更新するセルの数と位置を確認します。少数や飛び飛びなら、対象だけを更新する方法から考えます。1件ずつ書く方が処理を追いやすく、件数が多くて待ち時間が気になるときは、判定の流れを保ったまま、書き込みをまとめられる範囲を探します。</p>
+</section>
+  <p><a href="https://developers.google.com/apps-script/guides/support/best-practices#use_batch_operations" target="_blank" rel="noopener noreferrer">Google公式のベストプラクティス（一括操作）</a></p>
+</section>
+      <section class="section" id="conclusion">
+        <h2>まとめ</h2>
+        <p>書き込んだ値をすぐ次の処理で使うときや、更新対象が少数で飛び飛びのときは、対象を絞って書く方法が向いています。最後に一覧がそろえばよいときは、まとめて書く方法を検討します。まずは今の処理で、<strong>どの値を、いつ、どの範囲に書き込む必要があるか</strong>を確認してみてください。</p>
+      </section>
+      <section class="section" id="related-articles">
+        <h2>関連記事</h2>
+        <div class="page-links"><a href="/articles/blog/gas-setvalue-vs-setvalues/"><p>前編では、書き込み方による処理時間の違いを実測しています。</p><p class="p-link">▶ GASでスプレッドシートの書き込みが遅いときに｜setValueとsetValuesを実測比較</p></a></div>
+        <div class="page-links"><a href="/articles/blog/sheet-range-value/"><p>スプレッドシートへの値の読み書きを基礎から確認できます。</p><p class="p-link">▶ 【GAS実践入門】スプレッドシートの取得・値の読み書きを丁寧に解説</p></a></div>
+      </section>
+      <p class="back-link"><a href="/articles/blog/">← 記事一覧に戻る</a></p>
+      <section class="section"><p><a href="/">トップページへ戻る</a></p></section>
+      <div class="ad-bottom">
+        <script src="https://adm.shinobi.jp/o/c076ac9032ddef7041a7cdb278971965"></script>
+      </div>
+    </article>
+  </main>
+  <div data-include="/includes/footer.html"></div>
+</body>
+</html>

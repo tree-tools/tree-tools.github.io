@@ -1,5 +1,16 @@
 [
   {
+    "title": "GASのsetValueはどんなときに使う？｜setValuesとの使い分け",
+    "url": "/articles/blog/gas-setvalue-vs-setvalues-use-cases/",
+    "summary": "GASでスプレッドシートを更新するとき、個別の書き込みと一括書き込みをどう使い分けるかを解説します。書き込むタイミング、条件分岐、更新するセルの数や範囲を、具体例をもとに考えます。",
+    "date": "2026-12-17",
+    "tags": [
+      "GAS",
+      "スプレッドシート",
+      "業務効率化"
+    ]
+  },
+  {
     "title": "GASでスプレッドシートの書き込みが遅いときに｜setValueとsetValuesを実測比較",
     "url": "/articles/blog/gas-setvalue-vs-setvalues/",
     "summary": "setValueとsetValuesの書き込み時間を100行・1,000行・10,000行で比較し、データをまとめて転記するコード例を紹介します。",

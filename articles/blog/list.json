@@ -1,5 +1,16 @@
 [
   {
+    "title": "GASの一括処理を応用する｜値の取得・色付け・入力規則をまとめて操作",
+    "url": "/articles/blog/gas-spreadsheet-batch-operations/",
+    "summary": "スプレッドシートへの呼び出しを減らしてGASコードを最適化する方法を紹介します。問い合わせ一覧を例に、値の一括取得や、背景色・文字色・入力規則をまとめて反映する方法を解説します。",
+    "date": "2026-12-19",
+    "tags": [
+      "GAS",
+      "スプレッドシート",
+      "業務効率化"
+    ]
+  },
+  {
     "title": "GASのsetValueはどんなときに使う？｜setValuesとの使い分け",
     "url": "/articles/blog/gas-setvalue-vs-setvalues-use-cases/",
     "summary": "GASでスプレッドシートを更新するとき、個別の書き込みと一括書き込みをどう使い分けるかを解説します。書き込むタイミング、条件分岐、更新するセルの数や範囲を、具体例をもとに考えます。",
